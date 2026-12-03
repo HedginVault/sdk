@@ -76,6 +76,7 @@ array: absent means these holdings are unknown, while `[]` means none were repor
 | `getStrategyHistory(vault)` | `GET /vaults/{vault}/strategy-history` | Closed strategies and their per-mint cash flows. |
 | `getPhoenix(vault)` | `GET /vaults/{vault}/phoenix` | Phoenix onboarding status, markets, open orders, margin, armed TP/SL brackets (`tpSl`). |
 | `listProPools(vault)` | `GET /dlmm-pro/pools?vault=` | Every DLMM Pro pool: tokens, `tickSpacing`, `tickCurrentId`, `sqrtPrice`, reserves, TVL, fees, and whether swaps, deposits or rewards are on. |
+| `listProStrategies(vault)` | `GET /dlmm-pro/strategies?vault=` | The shared DLMM Pro shape library managers publish from the app: `{ id, name, levels, mine, createdAt }`. `levels` is 32 numbers 0..8 to pass as a `shape`. |
 | `getDlmmPro(vault)` | `GET /vaults/{vault}/dlmm-pro` | The vault's DLMM Pro positions (per-range amounts, fees, locked liquidity, PnL) and limit orders (per-tick status, unfilled amount, proceeds). |
 
 `getNavHistory` and `getStrategyHistory` fail with `HistoryUnavailable` (HTTP 503) when the
@@ -182,13 +183,13 @@ order (`sendConcurrently` groups, confirmation barriers) and `next` continuation
 | `dlmm/close` | `vault, position` | Removes everything, claims fees, closes the strategy. |
 | `dlmm/limit-order/place` | `vault, lbPair, side, bins` | `side` `ask` sells token X in bins above the active bin, `bid` sells token Y below it. `bins` is `[{ binId, amount }]`, strictly increasing, amounts in the sold token. May build two transactions. |
 | `dlmm/limit-order/cancel` | `vault, limitOrder, bins?` | Without `bins`, cancels every bin and closes the strategy, paying unfilled amounts, proceeds, and fees back to the vault. |
-| `dlmm-pro/open` | `vault, pool, ranges, amountX, amountY, slippageBps` | `ranges` is 1..45 `{ lower, upper, weight }`: ticks `[lower, upper)` on the pool's `tickSpacing`, weight 1..255; build one with `proRangeForPrices`. The deposit splits across ranges by weight, from up to `amountX` and `amountY`. `slippageBps` 0..5000. Creates missing pair-token Jupiter strategies first; may build several transactions. A confirmed outcome carries the position as `created.position`. |
+| `dlmm-pro/open` | `vault, pool, ranges` or `shape, lower, upper`, `amountX, amountY, slippageBps` | `ranges` is 1..45 `{ lower, upper, weight }`: ticks `[lower, upper)` on the pool's `tickSpacing`, weight 1..255; build one with `proRangeForPrices`. Or send `shape` (`"spot"`, `"curve"`, `"bidask"`, `"wave"`, or 32 saved levels) over ticks `lower`..`upper`, and the server builds the ranges as the app does, clipped to the side the amounts fund. The deposit splits across ranges by weight, from up to `amountX` and `amountY`. `slippageBps` 0..5000. Creates missing pair-token Jupiter strategies first; may build several transactions. A confirmed outcome carries the position as `created.position`. |
 | `dlmm-pro/add` | `vault, position, amountX, amountY, slippageBps` | Adds to every slot in the shape the position already holds. |
 | `dlmm-pro/remove` | `vault, position, bps` | Withdraws `bps` (1..10000) of each slot's unlocked liquidity. The position stays open. |
 | `dlmm-pro/claim-fee` | `vault, position` | |
 | `dlmm-pro/claim-reward` | `vault, position` | Liquidity-mining rewards. 400 on a pool without rewards. |
 | `dlmm-pro/close` | `vault, position` | Withdraws everything, claims, and closes the position and its strategy. Refused while liquidity is locked. |
-| `dlmm-pro/limit-order/open` | `vault, pool, side, ticks` | `ask` sells token X on ticks above `tickCurrentId`, `bid` sells token Y at or below it. `ticks` is 1..25 `[{ tick, amount }]`, strictly increasing, on the pool's `tickSpacing`, amounts in the sold token. A confirmed outcome carries the order as `created.limitOrder`. |
+| `dlmm-pro/limit-order/open` | `vault, pool, side, ticks` or `shape, lower, upper, amount` | `ask` sells token X on ticks above `tickCurrentId`, `bid` sells token Y at or below it. `ticks` is 1..25 `[{ tick, amount }]`, strictly increasing, on the pool's `tickSpacing`, amounts in the sold token. Or send a `shape` over `lower`..`upper` and a total `amount`, split across up to 25 ticks by level. A confirmed outcome carries the order as `created.limitOrder`. |
 | `dlmm-pro/limit-order/cancel` | `vault, limitOrder, ticks?` | Without `ticks`, cancels every open tick and closes the order and its strategy, paying unfilled amounts, proceeds, and fees back to the vault. |
 | `strategy/close` | `vault, strategy` | |
 | `phoenix/initialize` | `vault` | Then call `onboardPhoenix`. |
@@ -252,6 +253,20 @@ await hedge.execute({
   action: "dlmm-pro/open", vault, pool: pool.address, slippageBps: 100,
   ranges: [proRangeForPrices(pool, price * 0.9, price, 255), proRangeForPrices(pool, price, price * 1.1, 128)],
   amountX: "0", amountY: "25000000",
+}, signer);
+```
+
+To use a shape a manager drew and published in the app, read it from `listProStrategies(vault)` and send its
+`levels`. Send the levels, not the id: a republished shape keeps its id, so this keeps your position the shape
+you picked.
+
+```ts
+const ladder = (await hedge.listProStrategies(vault)).find((s) => s.mine && s.name === "Ladder");
+if (!ladder) throw new Error("shape not found");
+const { lower, upper } = proRangeForPrices(pool, price * 0.9, price * 1.1);
+await hedge.execute({
+  action: "dlmm-pro/open", vault, pool: pool.address, slippageBps: 100,
+  shape: ladder.levels, lower, upper, amountX: "1000000000", amountY: "25000000",
 }, signer);
 ```
 

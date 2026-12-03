@@ -252,6 +252,13 @@ describe("vault reads", () => {
     expect(await api.listProPools(VAULT)).toEqual([kept]);
     expect(fetch).toHaveBeenCalledWith(`https://example.test/api/external/v1/dlmm-pro/pools?vault=${VAULT}`, expect.anything());
   });
+  it("lists the DLMM Pro shape library with the vault scope and refuses a shape that is not 32 levels", async () => {
+    const shape = { id: "7", name: "Ladder", levels: [...Array(16).fill(0), ...Array(16).fill(8)], mine: true, createdAt: "2026-12-03T00:00:00.000Z" };
+    const { fetch, client } = api([shape]);
+    expect(await client.listProStrategies(VAULT)).toEqual([shape]);
+    expect(fetch).toHaveBeenCalledWith(`https://example.test/api/external/v1/dlmm-pro/strategies?vault=${VAULT}`, get);
+    await expect(api([{ ...shape, levels: [1, 2, 3] }]).client.listProStrategies(VAULT)).rejects.toThrow();
+  });
   it("reads the vault's DLMM Pro positions and orders, keeping a position whose PnL the server shaped differently", async () => {
     const pool = { address: "P", tokenX: { mint: SOL, symbol: "SOL", decimals: 9 }, tokenY: { mint: USDC, symbol: "USDC", decimals: 6 },
       tickSpacing: 16, tickCurrentId: 0, sqrtPrice: "1", rewards: [] };

@@ -20,6 +20,8 @@ import {
   PoolSearchSchema,
   type ProPool,
   ProPoolSchema,
+  type ProStrategy,
+  ProStrategySchema,
   type Quote,
   QuoteSchema,
   type RequestQueue,
@@ -94,6 +96,8 @@ export interface HedgeClient {
   getPool(vault: string, lbPair: string): Promise<PoolInfo>;
   /** Every DLMM Pro pool with its tick grid, liquidity, fees and state, for choosing a `dlmm-pro/open` pool and ticks. */
   listProPools(vault: string): Promise<ProPool[]>;
+  /** The shared DLMM Pro shape library, newest first. Pass an entry's `levels` as a `dlmm-pro/open` or limit order `shape`. */
+  listProStrategies(vault: string): Promise<ProStrategy[]>;
   /** The vault's DLMM Pro positions and limit orders, valued from chain. */
   getDlmmPro(vault: string): Promise<DlmmPro>;
   /**
@@ -189,6 +193,8 @@ export function createHedgeClient(options: HedgeClientOptions): HedgeClient {
     getPool: async (vault, lbPair) =>
       (await call(`/dlmm/pools/${encodeURIComponent(lbPair)}?${new URLSearchParams({ vault })}`, vaultData(PoolInfoSchema))).data,
     listProPools: async (vault) => (await call(`/dlmm-pro/pools?${new URLSearchParams({ vault })}`, vaultData(z.array(ProPoolSchema)))).data,
+    listProStrategies: async (vault) =>
+      (await call(`/dlmm-pro/strategies?${new URLSearchParams({ vault })}`, vaultData(z.array(ProStrategySchema)))).data,
     getDlmmPro: async (vault) => (await call(vaultPath(vault, "dlmm-pro"), vaultData(DlmmProSchema))).data,
     build: async (action, body) => {
       const withImpact =

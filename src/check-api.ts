@@ -16,6 +16,7 @@ import {
   PoolInfoSchema,
   PoolSearchSchema,
   ProPoolSchema,
+  ProStrategySchema,
   QuoteSchema,
   RequestQueueSchema,
   StrategyHistoryItemSchema,
@@ -231,6 +232,11 @@ export function vaultChecks(probe: Probe, vault: VaultSummary, options: { build:
       name: label("DLMM Pro pool list matches contract"),
       run: async () =>
         `${expectContract(await probe(`/dlmm-pro/pools?${new URLSearchParams({ vault: v })}`), vaultData(ProPoolSchema.array())).data.length} pool(s)`,
+    },
+    {
+      name: label("DLMM Pro shape library matches contract"),
+      run: async () =>
+        `${expectContract(await probe(`/dlmm-pro/strategies?${new URLSearchParams({ vault: v })}`), vaultData(ProStrategySchema.array())).data.length} shape(s)`,
     },
     {
       name: label("quote 1 deposit token matches contract"),

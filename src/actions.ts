@@ -44,6 +44,20 @@ export interface ProRange {
   weight: number;
 }
 
+/**
+ * A liquidity shape the server spreads over ticks `[lower, upper)` exactly as the app's form does: a preset's name,
+ * or 32 levels 0..8 (16 columns below the price, then 16 above, 0 a gap) such as a `listProStrategies` entry's
+ * `levels`. Send the levels themselves, not a library id, so a later edit to a shared shape never changes yours.
+ */
+export type ProShape = "spot" | "curve" | "bidask" | "wave" | number[];
+
+/** Where a shape goes: ticks `[lower, upper)`, any integers in order; the server snaps them to the pool's grid. See `proRangeForPrices`. */
+export interface ProShapeSpan {
+  shape: ProShape;
+  lower: number;
+  upper: number;
+}
+
 /** A resting Phoenix order, as `getPhoenix(vault).openOrders` lists it. */
 export interface PhoenixOrderId {
   /** u64 integer strings. */
@@ -282,19 +296,20 @@ export type ActionRequest =
   | { action: "escrow/close"; vault: string; child: string; defundFirst?: boolean }
   /**
    * Opens a DLMM Pro position with one slot per range (1..45 ranges) and funds it by weight from up to `amountX`
-   * and `amountY`. `slippageBps` (0..5000) is how far the price may move before the deposit fails rather than
-   * spending past the budget. Creates missing pair-token Jupiter strategies first; the build may be several
-   * transactions. The new position is the `Outcome`'s `created.position`.
+   * and `amountY`. Send `ranges`, or a `shape` over `lower`..`upper` that the server turns into ranges: clipped to
+   * the side the amounts fund (X alone above the price, Y alone below), at most 45, equal neighbours merged.
+   * `slippageBps` (0..5000) is how far the price may move before the deposit fails rather than spending past the
+   * budget. Creates missing pair-token Jupiter strategies first; the build may be several transactions. The new
+   * position is the `Outcome`'s `created.position`.
    */
-  | {
+  | ({
       action: "dlmm-pro/open";
       vault: string;
       pool: string;
-      ranges: ProRange[];
       amountX: BaseUnitString;
       amountY: BaseUnitString;
       slippageBps: number;
-    }
+    } & ({ ranges: ProRange[] } | ProShapeSpan))
   /** Adds liquidity to every slot of a Pro position, in the shape it already holds. */
   | { action: "dlmm-pro/add"; vault: string; position: string; amountX: BaseUnitString; amountY: BaseUnitString; slippageBps: number }
   /** Withdraws `bps` (1..10000) of each slot's unlocked liquidity to the vault. The position stays open. */
@@ -307,15 +322,16 @@ export type ActionRequest =
   /**
    * Places a DLMM Pro limit order. An ask sells token X on ticks above the pool's current tick; a bid sells token Y
    * at or below it. `ticks` are strictly increasing multiples of the pool's `tickSpacing`, 1..25, each amount above
-   * zero in the sold token. The new order is the `Outcome`'s `created.limitOrder`.
+   * zero in the sold token. Or send a `shape` over `lower`..`upper` and a total `amount`: the server places one tick
+   * per column on the order's side (at most 25) and splits `amount` by level. The new order is the `Outcome`'s
+   * `created.limitOrder`.
    */
-  | {
+  | ({
       action: "dlmm-pro/limit-order/open";
       vault: string;
       pool: string;
       side: "ask" | "bid";
-      ticks: { tick: number; amount: BaseUnitString }[];
-    }
+    } & ({ ticks: { tick: number; amount: BaseUnitString }[] } | (ProShapeSpan & { amount: BaseUnitString })))
   /**
    * Cancels `ticks`, or without them every open tick, paying unfilled amounts, proceeds and fees back to the vault.
    * Once no tick is open the order and its strategy close in the same transaction.

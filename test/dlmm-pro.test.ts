@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { toBuildRequest } from "../src/actions";
 import { proPrice, proRangeForPrices, proTickForPrice, proTickPrice } from "../src/dlmm-pro";
 
 const token = (decimals: number) => ({ mint: "M", symbol: "T", decimals });
@@ -38,5 +39,16 @@ describe("DLMM Pro prices", () => {
   it("refuses non-positive prices and inverted ranges", () => {
     expect(() => proTickForPrice(pool, 0)).toThrow("Price must be a positive number");
     expect(() => proRangeForPrices(pool, 2, 1)).toThrow("Min price must be below max price");
+  });
+});
+
+describe("DLMM Pro shapes", () => {
+  it("sends a saved shape over a price range as the open and limit order body", () => {
+    const { lower, upper } = proRangeForPrices(pool, 900, 1100);
+    const levels = [...Array(16).fill(2), ...Array(16).fill(8)];
+    const open = toBuildRequest({ action: "dlmm-pro/open", vault: "V", pool: "P", shape: levels, lower, upper, amountX: "1", amountY: "2", slippageBps: 50 });
+    expect(open.body).toEqual({ vault: "V", pool: "P", shape: levels, lower, upper, amountX: "1", amountY: "2", slippageBps: 50 });
+    const order = toBuildRequest({ action: "dlmm-pro/limit-order/open", vault: "V", pool: "P", side: "bid", shape: "bidask", lower, upper, amount: "100" });
+    expect(order.body).toEqual({ vault: "V", pool: "P", side: "bid", shape: "bidask", lower, upper, amount: "100" });
   });
 });

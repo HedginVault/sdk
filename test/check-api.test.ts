@@ -42,6 +42,8 @@ function fakeApi(bugs: { holdingsRoute404?: boolean; leakLogs?: boolean; rateLim
       return Response.json({ vault: VAULT, data: { ...quote, slippageBps: 50 } });
     }
     if (path === "/dlmm-pro/pools") return Response.json({ vault: VAULT, data: [] });
+    if (path === "/dlmm-pro/strategies")
+      return Response.json({ vault: VAULT, data: [{ id: "1", name: "Ladder", levels: Array(32).fill(4), mine: false, createdAt: "2026-12-03T00:00:00.000Z" }] });
     if (path === "/dlmm/pools") {
       if (!url.searchParams.get("query")) return error(400, "Validation", "Invalid pool search query or page");
       return Response.json({
@@ -79,7 +81,8 @@ describe("API checker", () => {
   it("passes every check against an API that follows the contract", async () => {
     const results = await runAll(fakeApi());
     expect(results.filter((r) => r.outcome !== "pass")).toEqual([]);
-    expect(results).toHaveLength(28);
+    expect(results).toHaveLength(29);
+    expect(results.find((r) => r.name === "Demo: DLMM Pro shape library matches contract")?.detail).toBe("1 shape(s)");
     expect(results.find((r) => r.name === "Demo: DLMM Pro positions and orders match contract")?.detail).toBe("0 position(s), 0 order(s), 0 unreadable");
     expect(results.find((r) => r.name === "Demo: DLMM Pro pool list matches contract")?.detail).toBe("0 pool(s)");
     expect(results.find((r) => r.name === "Demo: NAV history matches contract")?.detail).toBe("2 point(s)");

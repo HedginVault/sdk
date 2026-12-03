@@ -9,6 +9,8 @@ export {
   type InclusiveBinSelection,
   type PhoenixOrderId,
   type ProRange,
+  type ProShape,
+  type ProShapeSpan,
   type VaultStatus,
   toBuildRequest,
 } from "./actions";

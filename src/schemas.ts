@@ -329,6 +329,17 @@ export const DlmmProSchema = z.object({
 });
 export type DlmmPro = z.infer<typeof DlmmProSchema>;
 
+/** A shape in the shared DLMM Pro library, from `listProStrategies`. `mine` marks shapes the key's wallet published. */
+export const ProStrategySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** 32 levels 0..8: 16 columns below the price, then 16 above. Pass as a `dlmm-pro/open` or limit order `shape`. */
+  levels: z.array(z.number().int().min(0).max(8)).length(32),
+  mine: z.boolean(),
+  createdAt: z.string(),
+});
+export type ProStrategy = z.infer<typeof ProStrategySchema>;
+
 const VaultStatusSchema = z.enum(["normal", "paused", "reduceOnly", "frozen"]);
 
 export const VaultDetailSchema = VaultSummarySchema.extend({

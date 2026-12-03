@@ -8,12 +8,14 @@ import type { z } from "zod";
 import { normalizeBaseUrl } from "./client";
 import {
   BuildResponseSchema,
+  DlmmProSchema,
   ErrorBodySchema,
   HoldingsSchema,
   NavHistoryPointSchema,
   PhoenixManagerSchema,
   PoolInfoSchema,
   PoolSearchSchema,
+  ProPoolSchema,
   QuoteSchema,
   RequestQueueSchema,
   StrategyHistoryItemSchema,
@@ -217,6 +219,18 @@ export function vaultChecks(probe: Probe, vault: VaultSummary, options: { build:
         const { data } = expectContract(result, vaultData(PhoenixManagerSchema));
         return `${data.status}, ${data.markets.length} market(s)`;
       },
+    },
+    {
+      name: label("DLMM Pro positions and orders match contract"),
+      run: async () => {
+        const { data } = expectContract(await probe(`/vaults/${v}/dlmm-pro`), vaultData(DlmmProSchema));
+        return `${data.positions.length} position(s), ${data.limitOrders.length} order(s), ${data.unreadable.length} unreadable`;
+      },
+    },
+    {
+      name: label("DLMM Pro pool list matches contract"),
+      run: async () =>
+        `${expectContract(await probe(`/dlmm-pro/pools?${new URLSearchParams({ vault: v })}`), vaultData(ProPoolSchema.array())).data.length} pool(s)`,
     },
     {
       name: label("quote 1 deposit token matches contract"),

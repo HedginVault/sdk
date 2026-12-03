@@ -212,6 +212,123 @@ export const PoolInfoSchema = z.object({
 });
 export type PoolInfo = z.infer<typeof PoolInfoSchema>;
 
+/** A DLMM Pro pool's price grid. Tick `t` is a raw price of 1.0001^t (token Y base units per token X base unit). */
+const ProPoolBaseSchema = z.object({
+  address: z.string(),
+  tokenX: TokenInfoSchema,
+  tokenY: TokenInfoSchema,
+  /** Range edges and order ticks must be multiples of this. */
+  tickSpacing: z.number().int().positive(),
+  /** The tick holding the current price. Asks go above it, bids at or below it. */
+  tickCurrentId: z.number().int(),
+  /** u128 Q64.64 square root of the raw price. */
+  sqrtPrice: BaseUnits,
+});
+
+/** One row of `listProPools`: a DLMM Pro pool with its liquidity, fees and state. Fee percents are of the swap amount. */
+export const ProPoolSchema = ProPoolBaseSchema.extend({
+  /** Base units in the pool's reserves: LP liquidity, open limit orders and unclaimed fees. */
+  reserveX: BaseUnits,
+  reserveY: BaseUnits,
+  /** Null when a token with a non-zero reserve has no USD price. */
+  tvlUsd: z.number().nullable(),
+  /** The base fee charged now; null when its fee mode is unknown. */
+  baseFeePct: z.number().nullable(),
+  /** Base fee plus the volatility surcharge the next swap pays; null when the base fee is unknown. */
+  currentFeePct: z.number().nullable(),
+  /** "output": fees in the token bought. "tokenY": always in token Y. */
+  feeToken: z.string(),
+  /** "static", "dynamic" (a partner's config), "launch" (LPs get 80% of the fee), or "unknown". */
+  poolType: z.string(),
+  swapsDisabled: z.boolean(),
+  depositsDisabled: z.boolean(),
+  /** Activation rules or whitelists can hold back public swaps or deposits. */
+  gated: z.boolean(),
+  /** The pool pays liquidity-mining rewards; see `dlmm-pro/claim-reward`. */
+  liquidityMining: z.boolean(),
+});
+export type ProPool = z.infer<typeof ProPoolSchema>;
+
+const ProRowSchema = z.object({
+  /** The Hedge Vault strategy record. */
+  strategy: z.string(),
+  strategyId: z.number().int(),
+  /** The DLMM Pro position or limit order account. */
+  address: z.string(),
+  pool: ProPoolBaseSchema.extend({ rewards: z.array(z.object({ index: z.number().int(), mint: z.string() })) }),
+  /** Unix seconds. */
+  createdTs: z.number().int(),
+  lastActionTs: z.number().int(),
+});
+
+/** Amounts are base units: what withdrawing every unlocked slot pays now, and every fee earned. */
+export const ProPositionSchema = ProRowSchema.extend({
+  ranges: z.array(
+    z.object({
+      lowerTick: z.number().int(),
+      upperTick: z.number().int(),
+      amountX: BaseUnits,
+      amountY: BaseUnits,
+      feeX: BaseUnits,
+      feeY: BaseUnits,
+      /** u128 liquidity, and the part locked or vesting that cannot be withdrawn. */
+      liquidity: BaseUnits,
+      lockedLiquidity: BaseUnits,
+    }),
+  ),
+  amountX: BaseUnits,
+  amountY: BaseUnits,
+  feeX: BaseUnits,
+  feeY: BaseUnits,
+  /** Some range holds locked liquidity, so `dlmm-pro/close` is refused. */
+  locked: z.boolean(),
+  /** Value now plus money returned minus money in; null until the indexer has every cash flow. Display only. */
+  pnl: z.object({ usd: z.number(), pct: z.number(), sol: z.number(), solPct: z.number() }).nullable().catch(null),
+});
+export type ProPosition = z.infer<typeof ProPositionSchema>;
+
+export const ProLimitOrderSchema = ProRowSchema.extend({
+  /** An ask sells token X, a bid sells token Y; null once every tick is cancelled. */
+  side: z.enum(["ask", "bid"]).nullable(),
+  /** `deposit` and `unfilled` are in the sold token, `proceeds` in the bought one. */
+  ticks: z.array(
+    z.object({
+      tickId: z.number().int(),
+      status: z.enum(["open", "partial", "filled", "cancelled"]),
+      deposit: BaseUnits,
+      unfilled: BaseUnits,
+      proceeds: BaseUnits,
+      feeX: BaseUnits,
+      feeY: BaseUnits,
+    }),
+  ),
+  /** What cancelling every open tick pays, by token. */
+  amountX: BaseUnits,
+  amountY: BaseUnits,
+  feeX: BaseUnits,
+  feeY: BaseUnits,
+});
+export type ProLimitOrder = z.infer<typeof ProLimitOrderSchema>;
+
+/** A vault's DLMM Pro positions and limit orders, from `getDlmmPro`. */
+export const DlmmProSchema = z.object({
+  positions: z.array(ProPositionSchema),
+  limitOrders: z.array(ProLimitOrderSchema),
+  /** Strategy records whose Pro account could not be read or valued. They still exist on chain. */
+  unreadable: z.array(
+    z.object({
+      strategy: z.string(),
+      strategyId: z.number().int(),
+      kind: z.enum(["position", "limit_order"]),
+      address: z.string(),
+      reason: z.string(),
+      createdTs: z.number().int(),
+      lastActionTs: z.number().int(),
+    }),
+  ),
+});
+export type DlmmPro = z.infer<typeof DlmmProSchema>;
+
 const VaultStatusSchema = z.enum(["normal", "paused", "reduceOnly", "frozen"]);
 
 export const VaultDetailSchema = VaultSummarySchema.extend({

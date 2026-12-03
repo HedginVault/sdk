@@ -33,6 +33,17 @@ interface ZapFloors {
 /** Optional sub-range of an existing position: both ends inclusive, given together or not at all. */
 export type InclusiveBinSelection = { lowerBinId: number; upperBinId: number } | { lowerBinId?: never; upperBinId?: never };
 
+/**
+ * One slot of a DLMM Pro position: liquidity on ticks `[lower, upper)` with a relative weight. Both edges are
+ * multiples of the pool's `tickSpacing`; see `proRangeForPrices`.
+ */
+export interface ProRange {
+  lower: number;
+  upper: number;
+  /** 1..255. The deposit splits across ranges by weight. */
+  weight: number;
+}
+
 /** A resting Phoenix order, as `getPhoenix(vault).openOrders` lists it. */
 export interface PhoenixOrderId {
   /** u64 integer strings. */
@@ -268,7 +279,48 @@ export type ActionRequest =
    * and closes its Jupiter strategies. Its LP positions, limit orders and Phoenix account must be closed first.
    * Authority only.
    */
-  | { action: "escrow/close"; vault: string; child: string; defundFirst?: boolean };
+  | { action: "escrow/close"; vault: string; child: string; defundFirst?: boolean }
+  /**
+   * Opens a DLMM Pro position with one slot per range (1..45 ranges) and funds it by weight from up to `amountX`
+   * and `amountY`. `slippageBps` (0..5000) is how far the price may move before the deposit fails rather than
+   * spending past the budget. Creates missing pair-token Jupiter strategies first; the build may be several
+   * transactions. The new position is the `Outcome`'s `created.position`.
+   */
+  | {
+      action: "dlmm-pro/open";
+      vault: string;
+      pool: string;
+      ranges: ProRange[];
+      amountX: BaseUnitString;
+      amountY: BaseUnitString;
+      slippageBps: number;
+    }
+  /** Adds liquidity to every slot of a Pro position, in the shape it already holds. */
+  | { action: "dlmm-pro/add"; vault: string; position: string; amountX: BaseUnitString; amountY: BaseUnitString; slippageBps: number }
+  /** Withdraws `bps` (1..10000) of each slot's unlocked liquidity to the vault. The position stays open. */
+  | { action: "dlmm-pro/remove"; vault: string; position: string; bps: number }
+  | { action: "dlmm-pro/claim-fee"; vault: string; position: string }
+  /** Claims liquidity-mining rewards. Refused on a pool without rewards. */
+  | { action: "dlmm-pro/claim-reward"; vault: string; position: string }
+  /** Withdraws everything, claims fees and rewards, and closes the position and its strategy. Refused while liquidity is locked. */
+  | { action: "dlmm-pro/close"; vault: string; position: string }
+  /**
+   * Places a DLMM Pro limit order. An ask sells token X on ticks above the pool's current tick; a bid sells token Y
+   * at or below it. `ticks` are strictly increasing multiples of the pool's `tickSpacing`, 1..25, each amount above
+   * zero in the sold token. The new order is the `Outcome`'s `created.limitOrder`.
+   */
+  | {
+      action: "dlmm-pro/limit-order/open";
+      vault: string;
+      pool: string;
+      side: "ask" | "bid";
+      ticks: { tick: number; amount: BaseUnitString }[];
+    }
+  /**
+   * Cancels `ticks`, or without them every open tick, paying unfilled amounts, proceeds and fees back to the vault.
+   * Once no tick is open the order and its strategy close in the same transaction.
+   */
+  | { action: "dlmm-pro/limit-order/cancel"; vault: string; limitOrder: string; ticks?: number[] };
 
 export type BuildAction = ActionRequest["action"];
 

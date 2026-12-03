@@ -239,6 +239,38 @@ describe("vault reads", () => {
   };
   const get = expect.objectContaining({ method: "GET" });
 
+  it("lists DLMM Pro pools with the vault scope", async () => {
+    const pool = {
+      address: "Poo1111111111111111111111111111111111111111", tokenX: { mint: SOL, symbol: "SOL", decimals: 9 }, tokenY: { mint: USDC, symbol: "USDC", decimals: 6 },
+      tickSpacing: 16, tickCurrentId: -20_000, sqrtPrice: "18446744073709551616", reserveX: "5", reserveY: "6", tvlUsd: null, baseFeePct: 0.25,
+      currentFeePct: 0.3, feeToken: "output", poolType: "static", swapsDisabled: false, depositsDisabled: false, gated: false, liquidityMining: true,
+      creator: "ignored by the sdk",
+    };
+    const fetch = stubFetch(200, { vault: VAULT, data: [pool] });
+    const api = createHedgeClient({ baseUrl: "https://example.test", apiKey: "k", fetch });
+    const { creator: _creator, ...kept } = pool;
+    expect(await api.listProPools(VAULT)).toEqual([kept]);
+    expect(fetch).toHaveBeenCalledWith(`https://example.test/api/external/v1/dlmm-pro/pools?vault=${VAULT}`, expect.anything());
+  });
+  it("reads the vault's DLMM Pro positions and orders, keeping a position whose PnL the server shaped differently", async () => {
+    const pool = { address: "P", tokenX: { mint: SOL, symbol: "SOL", decimals: 9 }, tokenY: { mint: USDC, symbol: "USDC", decimals: 6 },
+      tickSpacing: 16, tickCurrentId: 0, sqrtPrice: "1", rewards: [] };
+    const row = { strategy: "S", strategyId: 3, address: "A", pool, createdTs: 1, lastActionTs: 2 };
+    const sums = { amountX: "1", amountY: "2", feeX: "0", feeY: "0" };
+    const data = {
+      positions: [{ ...row, ...sums, locked: false, pnl: { usd: "bad" },
+        ranges: [{ lowerTick: -16, upperTick: 16, ...sums, liquidity: "9", lockedLiquidity: "0" }] }],
+      limitOrders: [{ ...row, ...sums, side: "ask", ticks: [{ tickId: 32, status: "partial", deposit: "5", unfilled: "1", proceeds: "4", feeX: "0", feeY: "0" }] }],
+      unreadable: [],
+    };
+    const fetch = stubFetch(200, { vault: VAULT, data });
+    const api = createHedgeClient({ baseUrl: "https://example.test", apiKey: "k", fetch });
+    const pro = await api.getDlmmPro(VAULT);
+    expect(pro.positions[0]?.pnl).toBeNull();
+    expect(pro.limitOrders[0]?.ticks[0]).toEqual(data.limitOrders[0]?.ticks[0]);
+    expect(fetch).toHaveBeenCalledWith(`https://example.test/api/external/v1/vaults/${VAULT}/dlmm-pro`, expect.anything());
+  });
+
   it("reads the vault detail from the vault root", async () => {
     const { fetch, client } = api(vaultDetail);
     expect(await client.getVault(VAULT)).toEqual(vaultDetail);

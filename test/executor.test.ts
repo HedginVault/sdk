@@ -111,6 +111,15 @@ describe("execute", () => {
     expect(outcome).toEqual({ kind: "confirmed", signatures: outcome.signatures, created: { child } });
   });
 
+  it("reports the limit order a confirmed two-transaction dlmm-pro/limit-order/open created, after both land in order", async () => {
+    const limitOrder = Keypair.generate().publicKey.toBase58();
+    const { api, log } = fakeApi([[step(), { ...step(), limitOrder }]]);
+    const outcome = await run({ action: "dlmm-pro/limit-order/open", body: { vault: "V" } }, api);
+    expect(outcome).toEqual({ kind: "confirmed", signatures: outcome.signatures, created: { limitOrder } });
+    expect(outcome.signatures).toHaveLength(2);
+    expect(log.map((l) => l.split(" ")[0])).toEqual(["build", "send", "status", "send", "status"]);
+  });
+
   it("reports no created addresses for a plain swap", async () => {
     const { api } = fakeApi([[step()]]);
     const outcome = await run({ action: "jupiter/swap", body: { vault: "V" } }, api);

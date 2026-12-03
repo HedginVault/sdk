@@ -8,6 +8,7 @@ export {
   type DlmmShape,
   type InclusiveBinSelection,
   type PhoenixOrderId,
+  type ProRange,
   type VaultStatus,
   toBuildRequest,
 } from "./actions";
@@ -29,4 +30,5 @@ export {
   keypairSigner,
 } from "./signer";
 export { DLMM_BINS_PER_TRANSACTION, DLMM_MAX_POSITION_BINS, type DepositSides, type FlipSide, type InclusiveBinRange, type PriceRange, binPrice, binRangeForPrices, flipRange, flipSide } from "./dlmm";
+export { DLMM_PRO_MAX_TICK, DLMM_PRO_MIN_TICK, proPrice, proRangeForPrices, proTickForPrice, proTickPrice } from "./dlmm-pro";
 export { formatUnits, parseUnits } from "./units";

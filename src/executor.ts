@@ -22,6 +22,8 @@ export interface Created {
   /** The child vault from `escrow/create`. */
   child?: string;
   position?: string;
+  /** The DLMM Pro limit order from `dlmm-pro/limit-order/open`. */
+  limitOrder?: string;
 }
 
 export type Outcome =
@@ -118,6 +120,7 @@ async function run(
         if (typeof step.vault === "string") created.vault = step.vault;
         if (typeof step.child === "string") created.child = step.child;
         if (typeof step.position === "string") created.position = step.position;
+        if (typeof step.limitOrder === "string") created.limitOrder = step.limitOrder;
       }
     } catch (error) {
       if (error instanceof UnsafeTransactionError) return { kind: "refused", signatures, reason: error.message };

@@ -19,7 +19,7 @@ function fakeApi(bugs: { holdingsRoute404?: boolean; leakLogs?: boolean; rateLim
     const auth = new Headers(init?.headers).get("authorization");
     if (auth !== `Bearer ${KEY}`) return error(401, "Unauthorized", "Invalid API key");
     if (path === "/vaults") return Response.json({ vaults: [{ ...vaultSummary, depositMint: USDC }] });
-    const vaultRead = /^\/vaults\/([^/]+)(?:\/(holdings|strategies|nav|requests|strategy-history|phoenix))?$/.exec(path);
+    const vaultRead = /^\/vaults\/([^/]+)(?:\/(holdings|strategies|nav|requests|strategy-history|phoenix|dlmm-pro))?$/.exec(path);
     if (vaultRead) {
       if (bugs.holdingsRoute404) return error(404, "NotFound", "Unknown manager API route");
       if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(vaultRead[1] ?? "")) return error(400, "Validation", "vault must be a public key");
@@ -27,7 +27,8 @@ function fakeApi(bugs: { holdingsRoute404?: boolean; leakLogs?: boolean; rateLim
       const read = vaultRead[2];
       if (read === "nav" && url.searchParams.get("limit") === "0") return error(400, "Validation", "limit must be a positive integer");
       if (bugs.noHistoryDb && (read === "nav" || read === "strategy-history")) return error(503, "HistoryUnavailable", "Service temporarily unavailable");
-      const data = { holdings, strategies, nav: navHistory, requests: requestQueue, "strategy-history": strategyHistory, phoenix: phoenixView }[read ?? ""] ?? vaultDetail;
+      const data = { holdings, strategies, nav: navHistory, requests: requestQueue, "strategy-history": strategyHistory, phoenix: phoenixView,
+        "dlmm-pro": { positions: [], limitOrders: [], unreadable: [] } }[read ?? ""] ?? vaultDetail;
       return Response.json({ vault: VAULT, data });
     }
     if (path === "/jupiter/quote") {
@@ -40,6 +41,7 @@ function fakeApi(bugs: { holdingsRoute404?: boolean; leakLogs?: boolean; rateLim
       if (q.get("inputMint") !== USDC && q.get("outputMint") !== USDC) return error(400, "Validation", "one side must be the deposit mint");
       return Response.json({ vault: VAULT, data: { ...quote, slippageBps: 50 } });
     }
+    if (path === "/dlmm-pro/pools") return Response.json({ vault: VAULT, data: [] });
     if (path === "/dlmm/pools") {
       if (!url.searchParams.get("query")) return error(400, "Validation", "Invalid pool search query or page");
       return Response.json({
@@ -77,7 +79,9 @@ describe("API checker", () => {
   it("passes every check against an API that follows the contract", async () => {
     const results = await runAll(fakeApi());
     expect(results.filter((r) => r.outcome !== "pass")).toEqual([]);
-    expect(results).toHaveLength(26);
+    expect(results).toHaveLength(28);
+    expect(results.find((r) => r.name === "Demo: DLMM Pro positions and orders match contract")?.detail).toBe("0 position(s), 0 order(s), 0 unreadable");
+    expect(results.find((r) => r.name === "Demo: DLMM Pro pool list matches contract")?.detail).toBe("0 pool(s)");
     expect(results.find((r) => r.name === "Demo: NAV history matches contract")?.detail).toBe("2 point(s)");
     expect(results.find((r) => r.name === "Demo: pool detail has an active bin")?.detail).toBe("SOL/USDC active bin -1234");
   });
@@ -94,6 +98,7 @@ describe("API checker", () => {
       "Demo: request queue matches contract",
       "Demo: strategy history matches contract",
       "Demo: Phoenix view matches contract",
+      "Demo: DLMM Pro positions and orders match contract",
     ]);
   });
 

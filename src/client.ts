@@ -5,6 +5,8 @@ import { type ExecuteOptions, type Outcome, executeBuild, executePhoenixOnboard 
 import {
   BuildResponseSchema,
   type BuiltStep,
+  type DlmmPro,
+  DlmmProSchema,
   ErrorBodySchema,
   type Holdings,
   HoldingsSchema,
@@ -16,6 +18,8 @@ import {
   PoolInfoSchema,
   type PoolSearchPage,
   PoolSearchSchema,
+  type ProPool,
+  ProPoolSchema,
   type Quote,
   QuoteSchema,
   type RequestQueue,
@@ -88,6 +92,10 @@ export interface HedgeClient {
   getToken(vault: string, mint: string): Promise<TokenDetail>;
   /** One pool with its active bin, for choosing a `dlmm/open` range. */
   getPool(vault: string, lbPair: string): Promise<PoolInfo>;
+  /** Every DLMM Pro pool with its tick grid, liquidity, fees and state, for choosing a `dlmm-pro/open` pool and ticks. */
+  listProPools(vault: string): Promise<ProPool[]>;
+  /** The vault's DLMM Pro positions and limit orders, valued from chain. */
+  getDlmmPro(vault: string): Promise<DlmmPro>;
   /**
    * Builds, inspects, signs, sends, and confirms one action, following batches and `next`
    * continuations. Never rebuilds after an ambiguous send.
@@ -180,6 +188,8 @@ export function createHedgeClient(options: HedgeClientOptions): HedgeClient {
       (await call(`/tokens/${encodeURIComponent(mint)}?${new URLSearchParams({ vault })}`, vaultData(TokenDetailSchema))).data,
     getPool: async (vault, lbPair) =>
       (await call(`/dlmm/pools/${encodeURIComponent(lbPair)}?${new URLSearchParams({ vault })}`, vaultData(PoolInfoSchema))).data,
+    listProPools: async (vault) => (await call(`/dlmm-pro/pools?${new URLSearchParams({ vault })}`, vaultData(z.array(ProPoolSchema)))).data,
+    getDlmmPro: async (vault) => (await call(vaultPath(vault, "dlmm-pro"), vaultData(DlmmProSchema))).data,
     build: async (action, body) => {
       const withImpact =
         SWAP_CAPABLE.has(action) && options.maxPriceImpactBps !== undefined && (body as { maxPriceImpactBps?: unknown }).maxPriceImpactBps === undefined

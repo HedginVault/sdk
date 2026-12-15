@@ -11,8 +11,10 @@ import {
   VersionedTransaction,
 } from "@solana/web3.js";
 import { describe, expect, it } from "vitest";
+import { UnsafeTransactionError } from "../src/errors";
 import {
   DEFAULT_MAX_PRIORITY_FEE_LAMPORTS,
+  MAX_ATA_CREATIONS_PER_TX,
   PHOENIX_PROGRAM_ID,
   inspectPhoenixOnboardTransaction,
   inspectTransaction,
@@ -138,6 +140,119 @@ describe("inspectTransaction", () => {
 
   it("refuses bytes that are not a transaction", () => {
     expect(() => inspectTransaction("bm90IGEgdHg=", policy)).toThrow(/Not a serialized Solana transaction/);
+  });
+
+  it("accepts Jupiter setTokenLedger and refuses arbitrary Jupiter instructions such as route", () => {
+    const jupiter = new PublicKey("JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4");
+    const setTokenLedger = new TransactionInstruction({
+      programId: jupiter,
+      keys: [{ pubkey: manager.publicKey, isSigner: false, isWritable: true }],
+      data: Buffer.from([228, 85, 185, 112, 78, 79, 77, 2]),
+    });
+    expect(inspectTransaction(build([setTokenLedger, vaultIx()]), policy).message.compiledInstructions).toHaveLength(2);
+
+    // Jupiter `route` discriminator: sha256("global:route")[0..8] = [229, 23, 203, 151, 122, 227, 173, 42]
+    const route = new TransactionInstruction({
+      programId: jupiter,
+      keys: [{ pubkey: manager.publicKey, isSigner: true, isWritable: true }],
+      data: Buffer.from([229, 23, 203, 151, 122, 227, 173, 42, 0, 0, 0, 0]),
+    });
+    expect(() => inspectTransaction(build([route, vaultIx()]), policy)).toThrow(UnsafeTransactionError);
+    expect(() => inspectTransaction(build([route, vaultIx()]), policy)).toThrow(`Unexpected program ${jupiter.toBase58()}`);
+
+    // Extra trailing bytes on setTokenLedger are also rejected
+    const trailing = new TransactionInstruction({
+      programId: jupiter,
+      keys: [],
+      data: Buffer.from([228, 85, 185, 112, 78, 79, 77, 2, 0]),
+    });
+    expect(() => inspectTransaction(build([trailing, vaultIx()]), policy)).toThrow(UnsafeTransactionError);
+  });
+
+  it("accepts Meteora DLMM initializeBinArray and initializeBinArrayBitmapExtension, and refuses swap/addLiquidity", () => {
+    const dlmm = new PublicKey("LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo");
+    const initBinArrayData = Buffer.alloc(16);
+    Buffer.from([35, 86, 19, 185, 78, 212, 75, 211]).copy(initBinArrayData, 0);
+    initBinArrayData.writeBigInt64LE(42n, 8);
+    const initBinArray = new TransactionInstruction({
+      programId: dlmm,
+      keys: [{ pubkey: manager.publicKey, isSigner: true, isWritable: true }],
+      data: initBinArrayData,
+    });
+    const initBitmapExt = new TransactionInstruction({
+      programId: dlmm,
+      keys: [{ pubkey: manager.publicKey, isSigner: true, isWritable: true }],
+      data: Buffer.from([47, 157, 226, 180, 12, 240, 33, 71]),
+    });
+    expect(inspectTransaction(build([initBinArray, initBitmapExt, vaultIx()]), policy).message.compiledInstructions).toHaveLength(3);
+
+    // DLMM `swap` discriminator: sha256("global:swap")[0..8] = [248, 198, 158, 145, 225, 117, 135, 200]
+    const swap = new TransactionInstruction({
+      programId: dlmm,
+      keys: [{ pubkey: manager.publicKey, isSigner: true, isWritable: true }],
+      data: Buffer.from([248, 198, 158, 145, 225, 117, 135, 200, 1, 0, 0, 0]),
+    });
+    expect(() => inspectTransaction(build([swap, vaultIx()]), policy)).toThrow(UnsafeTransactionError);
+    expect(() => inspectTransaction(build([swap, vaultIx()]), policy)).toThrow(`Unexpected program ${dlmm.toBase58()}`);
+
+    // DLMM `add_liquidity` discriminator: sha256("global:add_liquidity")[0..8] = [181, 157, 89, 67, 143, 182, 52, 72]
+    const addLiquidity = new TransactionInstruction({
+      programId: dlmm,
+      keys: [{ pubkey: manager.publicKey, isSigner: true, isWritable: true }],
+      data: Buffer.from([181, 157, 89, 67, 143, 182, 52, 72, 0, 0, 0, 0]),
+    });
+    expect(() => inspectTransaction(build([addLiquidity, vaultIx()]), policy)).toThrow(UnsafeTransactionError);
+
+    // Truncated initializeBinArray (missing 8-byte i64 index) is rejected
+    const shortInitBinArray = new TransactionInstruction({
+      programId: dlmm,
+      keys: [{ pubkey: manager.publicKey, isSigner: true, isWritable: true }],
+      data: Buffer.from([35, 86, 19, 185, 78, 212, 75, 211]),
+    });
+    expect(() => inspectTransaction(build([shortInitBinArray, vaultIx()]), policy)).toThrow(UnsafeTransactionError);
+  });
+
+  it("pins Associated Token Account instructions to CreateIdempotent and caps them per transaction", () => {
+    const ata = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
+    const createIdempotent = () =>
+      new TransactionInstruction({
+        programId: ata,
+        keys: [{ pubkey: manager.publicKey, isSigner: true, isWritable: true }],
+        data: Buffer.from([1]),
+      });
+
+    // Exactly at the cap passes
+    const atCap = Array.from({ length: MAX_ATA_CREATIONS_PER_TX }, createIdempotent);
+    expect(inspectTransaction(build([...atCap, vaultIx()]), policy).message.compiledInstructions).toHaveLength(MAX_ATA_CREATIONS_PER_TX + 1);
+
+    // One over the cap is refused
+    const overCap = Array.from({ length: MAX_ATA_CREATIONS_PER_TX + 1 }, createIdempotent);
+    expect(() => inspectTransaction(build([...overCap, vaultIx()]), policy)).toThrow(UnsafeTransactionError);
+    expect(() => inspectTransaction(build([...overCap, vaultIx()]), policy)).toThrow(`more than ${MAX_ATA_CREATIONS_PER_TX} associated token accounts`);
+
+    // Non-idempotent Create (empty or [0]) and RecoverNested ([2]) are refused
+    for (const data of [Buffer.alloc(0), Buffer.from([0]), Buffer.from([2]), Buffer.from([1, 0])]) {
+      const ix = new TransactionInstruction({
+        programId: ata,
+        keys: [{ pubkey: manager.publicKey, isSigner: true, isWritable: true }],
+        data,
+      });
+      expect(() => inspectTransaction(build([ix, vaultIx()]), policy)).toThrow(UnsafeTransactionError);
+    }
+  });
+
+  it("throws UnsafeTransactionError (not RangeError) on malformed short ComputeBudget instructions", () => {
+    const cb = ComputeBudgetProgram.programId;
+    for (const data of [
+      Buffer.alloc(0), // empty
+      Buffer.from([2]), // SetComputeUnitLimit with no u32
+      Buffer.from([2, 1, 2, 3]), // SetComputeUnitLimit with 3 bytes (< 5)
+      Buffer.from([3]), // SetComputeUnitPrice with no u64
+      Buffer.from([3, 1, 2, 3, 4]), // SetComputeUnitPrice with 4 bytes (< 9)
+    ]) {
+      const ix = new TransactionInstruction({ programId: cb, keys: [], data });
+      expect(() => inspectTransaction(build([ix, vaultIx()]), policy)).toThrow(UnsafeTransactionError);
+    }
   });
 });
 

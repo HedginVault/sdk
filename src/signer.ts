@@ -23,16 +23,30 @@ const PUMP_AMM_PROGRAM = "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA";
 const PUMP_AMM_INIT_USER_VOLUME_ACCUMULATOR = Buffer.from([94, 6, 202, 115, 255, 96, 232, 183]);
 
 /**
- * Programs the app's V1 builders call as top-level instructions. Token movement happens by CPI
- * inside the Hedge Vault program, so nothing here can transfer funds out of the manager wallet;
- * the manager only pays rent (ATA, DLMM bin arrays) and the capped priority fee.
+ * Associated Token Account `CreateIdempotent` (byte `1`). Capped per transaction so a compromised
+ * builder cannot drain manager SOL via unbounded rent-paying ATA creations.
  */
-const BUILDER_PROGRAMS = [
-  COMPUTE_BUDGET_PROGRAM,
-  "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", // Associated Token Account: create-idempotent
-  "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo", // Meteora DLMM: initializeBinArray
-  "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4", // Jupiter: setTokenLedger in zap-out
-];
+const ATA_PROGRAM = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
+const ATA_CREATE_IDEMPOTENT = 1;
+export const MAX_ATA_CREATIONS_PER_TX = 8;
+
+/**
+ * Meteora DLMM top-level setup instructions: `initialize_bin_array` (8-byte discriminator + i64 index)
+ * and `initialize_bin_array_bitmap_extension` (no args). Liquidity and swap instructions only run via
+ * CPI inside the Hedge Vault program; allowing arbitrary DLMM instructions would let a builder spend
+ * manager funds directly.
+ */
+const DLMM_PROGRAM = "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo";
+const DLMM_INITIALIZE_BIN_ARRAY = Buffer.from([35, 86, 19, 185, 78, 212, 75, 211]);
+const DLMM_INITIALIZE_BIN_ARRAY_LEN = 16;
+const DLMM_INITIALIZE_BIN_ARRAY_BITMAP_EXTENSION = Buffer.from([47, 157, 226, 180, 12, 240, 33, 71]);
+
+/**
+ * Jupiter `set_token_ledger` (no args), used in zap-out before a token-ledger route CPI. Allowing
+ * arbitrary Jupiter instructions (such as `route`) would let a builder swap manager funds directly.
+ */
+const JUPITER_PROGRAM = "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4";
+const JUPITER_SET_TOKEN_LEDGER = Buffer.from([228, 85, 185, 112, 78, 79, 77, 2]);
 
 /**
  * The app's automatic-fee budget: 0.001 SOL per transaction. It prices from Helius's estimate but
@@ -109,8 +123,21 @@ export function checkPrograms(tx: VersionedTransaction, allowed: (program: strin
     const program = staticAccountKeys[instruction.programIdIndex]?.toBase58();
     if (!program || !allowed(program, instruction.data)) throw new UnsafeTransactionError(`Unexpected program ${program ?? "outside static keys"}`);
     if (program !== COMPUTE_BUDGET_PROGRAM) continue;
-    if (instruction.data[0] === SET_COMPUTE_UNIT_LIMIT) limit = BigInt(Buffer.from(instruction.data).readUInt32LE(1));
-    if (instruction.data[0] === SET_COMPUTE_UNIT_PRICE) price = Buffer.from(instruction.data).readBigUInt64LE(1);
+    if (instruction.data.length === 0) {
+      throw new UnsafeTransactionError("Malformed ComputeBudget instruction");
+    }
+    if (instruction.data[0] === SET_COMPUTE_UNIT_LIMIT) {
+      if (instruction.data.length < 5) {
+        throw new UnsafeTransactionError("Malformed ComputeBudget SetComputeUnitLimit instruction");
+      }
+      limit = BigInt(Buffer.from(instruction.data).readUInt32LE(1));
+    }
+    if (instruction.data[0] === SET_COMPUTE_UNIT_PRICE) {
+      if (instruction.data.length < 9) {
+        throw new UnsafeTransactionError("Malformed ComputeBudget SetComputeUnitPrice instruction");
+      }
+      price = Buffer.from(instruction.data).readBigUInt64LE(1);
+    }
   }
   if (price === undefined) return;
   if (policy.maxComputeUnitPriceMicroLamports !== undefined && price > policy.maxComputeUnitPriceMicroLamports) {
@@ -132,10 +159,31 @@ export function inspectTransaction(base64: string, policy: SigningPolicy): Versi
       throw new UnsafeTransactionError(`Transaction also needs a signature from ${staticAccountKeys[index]?.toBase58() ?? "an unknown key"}`);
     }
   }
-  const allowed = (program: string, data: Uint8Array) =>
-    program === policy.programId ||
-    BUILDER_PROGRAMS.includes(program) ||
-    (program === PUMP_AMM_PROGRAM && Buffer.from(data).equals(PUMP_AMM_INIT_USER_VOLUME_ACCUMULATOR));
+  let ataCreations = 0;
+  const allowed = (program: string, data: Uint8Array) => {
+    if (program === policy.programId || program === COMPUTE_BUDGET_PROGRAM) return true;
+    if (program === ATA_PROGRAM) {
+      if (data.length !== 1 || data[0] !== ATA_CREATE_IDEMPOTENT) return false;
+      ataCreations++;
+      if (ataCreations > MAX_ATA_CREATIONS_PER_TX) {
+        throw new UnsafeTransactionError(`Transaction creates more than ${MAX_ATA_CREATIONS_PER_TX} associated token accounts`);
+      }
+      return true;
+    }
+    if (program === JUPITER_PROGRAM) {
+      return Buffer.from(data).equals(JUPITER_SET_TOKEN_LEDGER);
+    }
+    if (program === DLMM_PROGRAM) {
+      return (
+        (data.length === DLMM_INITIALIZE_BIN_ARRAY_LEN && Buffer.from(data.subarray(0, 8)).equals(DLMM_INITIALIZE_BIN_ARRAY)) ||
+        Buffer.from(data).equals(DLMM_INITIALIZE_BIN_ARRAY_BITMAP_EXTENSION)
+      );
+    }
+    if (program === PUMP_AMM_PROGRAM) {
+      return Buffer.from(data).equals(PUMP_AMM_INIT_USER_VOLUME_ACCUMULATOR);
+    }
+    return false;
+  };
   checkPrograms(tx, allowed, policy);
   return tx;
 }

@@ -211,6 +211,39 @@ describe("execute", () => {
     expect(outcome.kind).toBe("unresolved");
     expect(clock.t).toBeGreaterThanOrEqual(120_000);
   });
+
+  it.each(["../vault/update", "vault/close", "/dlmm/add", "dlmm/extend/../vault/close", "phoenix/onboard"])(
+    "refuses a disallowed continuation path %s before sending anything",
+    async (badPath) => {
+      const first = step({ next: { path: badPath, body: { vault: "V" } } });
+      const { api } = fakeApi([[first]]);
+      const outcome = await run({ action: "dlmm/zap-out", body: {} }, api);
+      expect(outcome).toEqual({ kind: "refused", signatures: [], reason: `Disallowed continuation path ${badPath}` });
+      expect(api.send).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["dlmm/add", "dlmm/add-range", "dlmm/extend", "dlmm/zap-out/swap", "jupiter/sweep"])(
+    "follows legitimate continuation path %s",
+    async (validPath) => {
+      const first = step({ next: { path: validPath, body: { vault: "V" } } });
+      const { api } = fakeApi([[first], [step()]]);
+      const outcome = await run({ action: "dlmm/open", body: {} }, api);
+      expect(outcome.kind).toBe("confirmed");
+      expect(outcome.signatures).toHaveLength(2);
+      expect(api.build).toHaveBeenLastCalledWith(validPath, { vault: "V" });
+    },
+  );
+
+  it("refuses a malicious transaction returned by a valid continuation step without sending it", async () => {
+    const first = step({ next: { path: "dlmm/zap-out/swap", body: { vault: "V", sources: [] } } });
+    const maliciousContinuation = step({ transfer: true });
+    const { api } = fakeApi([[first], [maliciousContinuation]]);
+    const outcome = await run({ action: "dlmm/zap-out", body: {} }, api);
+    expect(outcome).toMatchObject({ kind: "refused", reason: "Unexpected program 11111111111111111111111111111111" });
+    expect(outcome.signatures).toHaveLength(1);
+    expect(api.send).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("executePhoenixOnboard", () => {

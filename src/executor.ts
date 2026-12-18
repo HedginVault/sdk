@@ -11,6 +11,18 @@ const CONFIRM_DEADLINE_MS = 120_000;
 // `next` continuations (DLMM extend/zap-out) are short chains; a long one means something is looping.
 const MAX_BUILDS = 12;
 
+/**
+ * Continuation endpoints a builder's `next.path` may name. Anything else (including path traversal
+ * or unrelated actions such as `vault/close`) is refused before any transaction in the batch is signed.
+ */
+export const ALLOWED_CONTINUATION_PATHS: ReadonlySet<string> = new Set([
+  "dlmm/add",
+  "dlmm/add-range",
+  "dlmm/extend",
+  "dlmm/zap-out/swap",
+  "jupiter/sweep",
+]);
+
 export type Progress =
   | { kind: "building"; action: string }
   | { kind: "sent"; signature: string; status: "pending" | "unknown" }
@@ -117,6 +129,9 @@ async function run(
       // Inspect the whole batch before sending any of it.
       txs = inspect(steps);
       for (const step of steps) {
+        if (step.next && !ALLOWED_CONTINUATION_PATHS.has(step.next.path)) {
+          throw new UnsafeTransactionError(`Disallowed continuation path ${step.next.path}`);
+        }
         if (typeof step.vault === "string") created.vault = step.vault;
         if (typeof step.child === "string") created.child = step.child;
         if (typeof step.position === "string") created.position = step.position;

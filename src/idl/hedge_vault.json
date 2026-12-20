@@ -32,6 +32,180 @@
       "args": []
     },
     {
+      "name": "authority_transfer_accept",
+      "docs": [
+        "The approved wallet takes over the vault and all its escrows (remaining accounts)."
+      ],
+      "discriminator": [
+        228,
+        73,
+        147,
+        97,
+        214,
+        219,
+        204,
+        177
+      ],
+      "accounts": [
+        {
+          "name": "new_authority",
+          "signer": true
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "authority_transfer",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                  95,
+                  116,
+                  114,
+                  97,
+                  110,
+                  115,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "key handed to another program cannot block the close."
+          ],
+          "writable": true
+        },
+        {
+          "name": "manager",
+          "docs": [
+            "Every vault authority is a whitelisted manager."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  110,
+                  97,
+                  103,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "new_authority"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "authority_transfer_create",
+      "docs": [
+        "Asks to move the vault, and its escrows, to `new_authority`. Needs the admin's approval."
+      ],
+      "discriminator": [
+        197,
+        78,
+        235,
+        64,
+        47,
+        89,
+        238,
+        87
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "Pays the rent and gets it back. Separate from `authority`, so a manager whose key leaked can",
+            "pay from a fresh wallet even if the attacker made the old one unable to pay."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "authority_transfer",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                  95,
+                  116,
+                  114,
+                  97,
+                  110,
+                  115,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "new_authority",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
       "name": "config_add_candidate",
       "docs": [
         "Whitelists `authority` as a candidate: its vaults take deposits only from itself."
@@ -212,6 +386,75 @@
           "type": "i64"
         }
       ]
+    },
+    {
+      "name": "config_authority_transfer_approve",
+      "docs": [
+        "Approves the pending transfer of a vault to exactly `new_authority`."
+      ],
+      "discriminator": [
+        38,
+        125,
+        147,
+        98,
+        118,
+        237,
+        162,
+        167
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "authority_transfer",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "new_authority",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "config_authority_transfer_reject",
+      "discriminator": [
+        62,
+        200,
+        158,
+        248,
+        195,
+        30,
+        211,
+        81
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "authority_transfer",
+          "writable": true
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "key handed to another program cannot block the close."
+          ],
+          "writable": true
+        }
+      ],
+      "args": []
     },
     {
       "name": "config_claim_platform_fee",
@@ -2272,6 +2515,1650 @@
       ]
     },
     {
+      "name": "kamino_borrow",
+      "discriminator": [
+        15,
+        44,
+        2,
+        75,
+        203,
+        175,
+        98,
+        202
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "strategy",
+          "writable": true
+        },
+        {
+          "name": "mint_strategy",
+          "docs": [
+            "Jupiter strategy tracking the reserve mint, `None` only when it is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "obligation",
+          "writable": true
+        },
+        {
+          "name": "lending_market"
+        },
+        {
+          "name": "lending_market_authority"
+        },
+        {
+          "name": "reserve",
+          "writable": true
+        },
+        {
+          "name": "reserve_liquidity_mint",
+          "docs": [
+            "validated against reserve in klend program"
+          ]
+        },
+        {
+          "name": "reserve_liquidity_supply",
+          "writable": true
+        },
+        {
+          "name": "reserve_fee_receiver",
+          "writable": true
+        },
+        {
+          "name": "vault_token_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_liquidity_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "obligation_farm_user_state",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "reserve_farm_state",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "instruction_sysvar",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
+          "name": "klend_program",
+          "address": "KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD"
+        },
+        {
+          "name": "farms_program",
+          "address": "FarmsPZpWu9i7Kky8tPN37rs2TpmMrAZrC7S7vJa91Hr"
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "kamino_cancel_withdraw",
+      "discriminator": [
+        147,
+        172,
+        58,
+        143,
+        198,
+        252,
+        16,
+        122
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "strategy",
+          "writable": true
+        },
+        {
+          "name": "obligation",
+          "writable": true
+        },
+        {
+          "name": "lending_market"
+        },
+        {
+          "name": "lending_market_authority"
+        },
+        {
+          "name": "reserve",
+          "writable": true
+        },
+        {
+          "name": "reserve_collateral_mint"
+        },
+        {
+          "name": "reserve_collateral_supply",
+          "writable": true
+        },
+        {
+          "name": "vault_collateral_account",
+          "docs": [
+            "Holds the cTokens between the queue and the obligation, empty again by the end."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "collateral_token_program"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_collateral_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "queue_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  107,
+                  97,
+                  109,
+                  105,
+                  110,
+                  111,
+                  95,
+                  113,
+                  117,
+                  101,
+                  117,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              }
+            ]
+          }
+        },
+        {
+          "name": "queue_collateral_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "queue_authority"
+              },
+              {
+                "kind": "account",
+                "path": "collateral_token_program"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_collateral_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "withdraw_ticket",
+          "writable": true
+        },
+        {
+          "name": "owner_queued_collateral_vault",
+          "writable": true
+        },
+        {
+          "name": "obligation_farm_user_state",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "reserve_farm_state",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "instruction_sysvar",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
+          "name": "klend_program",
+          "address": "KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD"
+        },
+        {
+          "name": "farms_program",
+          "address": "FarmsPZpWu9i7Kky8tPN37rs2TpmMrAZrC7S7vJa91Hr"
+        },
+        {
+          "name": "collateral_token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "ticket_sequence_number",
+          "type": "u64"
+        },
+        {
+          "name": "collateral_amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "kamino_claim_reward",
+      "discriminator": [
+        183,
+        253,
+        216,
+        197,
+        51,
+        105,
+        224,
+        224
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "strategy",
+          "writable": true
+        },
+        {
+          "name": "obligation"
+        },
+        {
+          "name": "user_state",
+          "writable": true
+        },
+        {
+          "name": "farm_state",
+          "writable": true
+        },
+        {
+          "name": "global_config"
+        },
+        {
+          "name": "reward_mint"
+        },
+        {
+          "name": "vault_reward_token_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "reward_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "rewards_vault",
+          "writable": true
+        },
+        {
+          "name": "rewards_treasury_vault",
+          "writable": true
+        },
+        {
+          "name": "farm_vaults_authority"
+        },
+        {
+          "name": "scope_prices",
+          "optional": true
+        },
+        {
+          "name": "farms_program",
+          "address": "FarmsPZpWu9i7Kky8tPN37rs2TpmMrAZrC7S7vJa91Hr"
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "reward_index",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "kamino_deposit",
+      "discriminator": [
+        237,
+        8,
+        188,
+        187,
+        115,
+        99,
+        49,
+        85
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "strategy",
+          "writable": true
+        },
+        {
+          "name": "mint_strategy",
+          "docs": [
+            "Jupiter strategy tracking the reserve mint, `None` only when it is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "obligation",
+          "writable": true
+        },
+        {
+          "name": "lending_market"
+        },
+        {
+          "name": "lending_market_authority"
+        },
+        {
+          "name": "reserve",
+          "writable": true
+        },
+        {
+          "name": "reserve_liquidity_mint",
+          "docs": [
+            "validated against reserve in klend program"
+          ]
+        },
+        {
+          "name": "reserve_liquidity_supply",
+          "writable": true
+        },
+        {
+          "name": "reserve_collateral_mint",
+          "writable": true
+        },
+        {
+          "name": "reserve_collateral_supply",
+          "writable": true
+        },
+        {
+          "name": "vault_token_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "liquidity_token_program"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_liquidity_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "obligation_farm_user_state",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "reserve_farm_state",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "instruction_sysvar",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
+          "name": "klend_program",
+          "address": "KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD"
+        },
+        {
+          "name": "farms_program",
+          "address": "FarmsPZpWu9i7Kky8tPN37rs2TpmMrAZrC7S7vJa91Hr"
+        },
+        {
+          "name": "collateral_token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "liquidity_token_program"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "kamino_enqueue_withdraw",
+      "discriminator": [
+        205,
+        58,
+        123,
+        211,
+        37,
+        221,
+        215,
+        228
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "docs": [
+            "Lends the queue authority the rent klend takes for the ticket, refunded to the vault",
+            "authority by [crate::KaminoQueueSweep] once the ticket closes."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "strategy",
+          "writable": true
+        },
+        {
+          "name": "mint_strategy",
+          "docs": [
+            "Jupiter strategy tracking the reserve mint, `None` only when it is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "obligation",
+          "writable": true
+        },
+        {
+          "name": "lending_market"
+        },
+        {
+          "name": "lending_market_authority"
+        },
+        {
+          "name": "reserve",
+          "writable": true
+        },
+        {
+          "name": "reserve_liquidity_mint",
+          "docs": [
+            "validated against reserve in klend program"
+          ]
+        },
+        {
+          "name": "reserve_collateral_mint"
+        },
+        {
+          "name": "reserve_collateral_supply",
+          "writable": true
+        },
+        {
+          "name": "vault_collateral_account",
+          "docs": [
+            "Holds the cTokens between the obligation and the queue, empty again by the end."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "collateral_token_program"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_collateral_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "queue_authority",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  107,
+                  97,
+                  109,
+                  105,
+                  110,
+                  111,
+                  95,
+                  113,
+                  117,
+                  101,
+                  117,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              }
+            ]
+          }
+        },
+        {
+          "name": "queue_collateral_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "queue_authority"
+              },
+              {
+                "kind": "account",
+                "path": "collateral_token_program"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_collateral_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "queue_token_account",
+          "docs": [
+            "Where klend pays the ticket out, recorded in it."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "queue_authority"
+              },
+              {
+                "kind": "account",
+                "path": "liquidity_token_program"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_liquidity_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "withdraw_ticket",
+          "writable": true
+        },
+        {
+          "name": "owner_queued_collateral_vault",
+          "docs": [
+            "first enqueue and validated in klend program"
+          ],
+          "writable": true
+        },
+        {
+          "name": "obligation_farm_user_state",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "reserve_farm_state",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "instruction_sysvar",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
+          "name": "klend_program",
+          "address": "KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD"
+        },
+        {
+          "name": "farms_program",
+          "address": "FarmsPZpWu9i7Kky8tPN37rs2TpmMrAZrC7S7vJa91Hr"
+        },
+        {
+          "name": "collateral_token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "liquidity_token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "collateral_amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "kamino_initialize_strategy",
+      "discriminator": [
+        127,
+        233,
+        246,
+        255,
+        162,
+        214,
+        100,
+        61
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "strategy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  114,
+                  97,
+                  116,
+                  101,
+                  103,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "obligation"
+              }
+            ]
+          }
+        },
+        {
+          "name": "obligation",
+          "writable": true
+        },
+        {
+          "name": "lending_market"
+        },
+        {
+          "name": "user_metadata",
+          "writable": true
+        },
+        {
+          "name": "klend_program",
+          "address": "KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD"
+        },
+        {
+          "name": "rent",
+          "address": "SysvarRent111111111111111111111111111111111"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "kamino_queue_sweep",
+      "discriminator": [
+        88,
+        237,
+        22,
+        42,
+        23,
+        73,
+        72,
+        20
+      ],
+      "accounts": [
+        {
+          "name": "sweeper",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "rent_receiver",
+          "writable": true
+        },
+        {
+          "name": "queue_authority",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  107,
+                  97,
+                  109,
+                  105,
+                  110,
+                  111,
+                  95,
+                  113,
+                  117,
+                  101,
+                  117,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "queue_token_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "queue_authority"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "vault_token_account",
+          "docs": [
+            "Opened if the vault closed its account for the mint while the ticket waited."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "kamino_repay",
+      "discriminator": [
+        187,
+        91,
+        81,
+        119,
+        190,
+        186,
+        135,
+        181
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "strategy",
+          "writable": true
+        },
+        {
+          "name": "obligation",
+          "writable": true
+        },
+        {
+          "name": "lending_market"
+        },
+        {
+          "name": "lending_market_authority"
+        },
+        {
+          "name": "reserve",
+          "writable": true
+        },
+        {
+          "name": "reserve_liquidity_mint",
+          "docs": [
+            "validated against reserve in klend program"
+          ]
+        },
+        {
+          "name": "reserve_liquidity_supply",
+          "writable": true
+        },
+        {
+          "name": "vault_token_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_liquidity_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "obligation_farm_user_state",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "reserve_farm_state",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "instruction_sysvar",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
+          "name": "klend_program",
+          "address": "KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD"
+        },
+        {
+          "name": "farms_program",
+          "address": "FarmsPZpWu9i7Kky8tPN37rs2TpmMrAZrC7S7vJa91Hr"
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "kamino_withdraw",
+      "discriminator": [
+        199,
+        101,
+        41,
+        45,
+        213,
+        98,
+        224,
+        200
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "strategy",
+          "writable": true
+        },
+        {
+          "name": "mint_strategy",
+          "docs": [
+            "Jupiter strategy tracking the reserve mint, `None` only when it is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "obligation",
+          "writable": true
+        },
+        {
+          "name": "lending_market"
+        },
+        {
+          "name": "lending_market_authority"
+        },
+        {
+          "name": "reserve",
+          "writable": true
+        },
+        {
+          "name": "reserve_liquidity_mint",
+          "docs": [
+            "validated against reserve in klend program"
+          ]
+        },
+        {
+          "name": "reserve_liquidity_supply",
+          "writable": true
+        },
+        {
+          "name": "reserve_collateral_mint",
+          "writable": true
+        },
+        {
+          "name": "reserve_collateral_supply",
+          "writable": true
+        },
+        {
+          "name": "vault_token_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "liquidity_token_program"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_liquidity_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "obligation_farm_user_state",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "reserve_farm_state",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "instruction_sysvar",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
+          "name": "klend_program",
+          "address": "KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD"
+        },
+        {
+          "name": "farms_program",
+          "address": "FarmsPZpWu9i7Kky8tPN37rs2TpmMrAZrC7S7vJa91Hr"
+        },
+        {
+          "name": "collateral_token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "liquidity_token_program"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "collateral_amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "manager_promote",
       "docs": [
         "Graduates a candidate. Its vaults stay in selection until the manager calls `vault_go_live`."
@@ -3595,6 +5482,2742 @@
       ]
     },
     {
+      "name": "meteora_dlmm_pro_add_liquidity",
+      "discriminator": [
+        203,
+        57,
+        237,
+        25,
+        11,
+        182,
+        240,
+        52
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "strategy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  114,
+                  97,
+                  116,
+                  101,
+                  103,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "strategy_x",
+          "docs": [
+            "Jupiter strategy tracking token X, `None` only when token X is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "strategy_y",
+          "docs": [
+            "Jupiter strategy tracking token Y, `None` only when token Y is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "vault_token_x",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_x_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_x_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "vault_token_y",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_y_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_y_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "pool",
+          "writable": true
+        },
+        {
+          "name": "pool_authority"
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "nft_account"
+        },
+        {
+          "name": "tick_array_bitmap_extension",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "reserve_x",
+          "writable": true
+        },
+        {
+          "name": "reserve_y",
+          "writable": true
+        },
+        {
+          "name": "token_x_mint"
+        },
+        {
+          "name": "token_y_mint"
+        },
+        {
+          "name": "token_x_program"
+        },
+        {
+          "name": "token_y_program"
+        },
+        {
+          "name": "memo_program"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "dlmm_pro_program",
+          "address": "dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "parameters",
+          "type": {
+            "defined": {
+              "name": "AddLiquidityByWeightParameters"
+            }
+          }
+        },
+        {
+          "name": "remaining_accounts_info",
+          "type": {
+            "defined": {
+              "name": "DlmmProRemainingAccounts"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "meteora_dlmm_pro_add_liquidity_imbalance",
+      "docs": [
+        "Deposits into one slot of a position from the vault's balances, capped and slippage-checked."
+      ],
+      "discriminator": [
+        97,
+        60,
+        154,
+        101,
+        24,
+        106,
+        215,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "strategy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  114,
+                  97,
+                  116,
+                  101,
+                  103,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "strategy_x",
+          "docs": [
+            "Jupiter strategy tracking token X, `None` only when token X is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "strategy_y",
+          "docs": [
+            "Jupiter strategy tracking token Y, `None` only when token Y is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "vault_token_x",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_x_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_x_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "vault_token_y",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_y_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_y_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "pool",
+          "writable": true
+        },
+        {
+          "name": "pool_authority"
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "nft_account"
+        },
+        {
+          "name": "tick_array_bitmap_extension",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "reserve_x",
+          "writable": true
+        },
+        {
+          "name": "reserve_y",
+          "writable": true
+        },
+        {
+          "name": "token_x_mint"
+        },
+        {
+          "name": "token_y_mint"
+        },
+        {
+          "name": "token_x_program"
+        },
+        {
+          "name": "token_y_program"
+        },
+        {
+          "name": "memo_program"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "dlmm_pro_program",
+          "address": "dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "parameters",
+          "type": {
+            "defined": {
+              "name": "AddLiquidityImbalanceParameters"
+            }
+          }
+        },
+        {
+          "name": "remaining_accounts_info",
+          "type": {
+            "defined": {
+              "name": "DlmmProRemainingAccounts"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "meteora_dlmm_pro_cancel_limit_order",
+      "discriminator": [
+        69,
+        136,
+        12,
+        228,
+        60,
+        188,
+        53,
+        85
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "strategy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  114,
+                  97,
+                  116,
+                  101,
+                  103,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "limit_order"
+              }
+            ]
+          }
+        },
+        {
+          "name": "strategy_x",
+          "docs": [
+            "Jupiter strategy tracking token X, `None` only when token X is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "strategy_y",
+          "docs": [
+            "Jupiter strategy tracking token Y, `None` only when token Y is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "vault_token_x",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_x_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_x_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "vault_token_y",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_y_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_y_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "pool",
+          "writable": true
+        },
+        {
+          "name": "pool_authority"
+        },
+        {
+          "name": "tick_array_bitmap_extension",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "reserve_x",
+          "writable": true
+        },
+        {
+          "name": "reserve_y",
+          "writable": true
+        },
+        {
+          "name": "token_x_mint"
+        },
+        {
+          "name": "token_y_mint"
+        },
+        {
+          "name": "limit_order",
+          "writable": true
+        },
+        {
+          "name": "nft_account"
+        },
+        {
+          "name": "token_x_program"
+        },
+        {
+          "name": "token_y_program"
+        },
+        {
+          "name": "memo_program"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "dlmm_pro_program",
+          "address": "dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "parameters",
+          "type": {
+            "defined": {
+              "name": "CancelLimitOrderParameters"
+            }
+          }
+        },
+        {
+          "name": "remaining_accounts_info",
+          "type": {
+            "defined": {
+              "name": "DlmmProRemainingAccounts"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "meteora_dlmm_pro_claim_fee",
+      "discriminator": [
+        252,
+        206,
+        75,
+        112,
+        180,
+        194,
+        209,
+        44
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "strategy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  114,
+                  97,
+                  116,
+                  101,
+                  103,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "strategy_x",
+          "docs": [
+            "Jupiter strategy tracking token X, `None` only when token X is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "strategy_y",
+          "docs": [
+            "Jupiter strategy tracking token Y, `None` only when token Y is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "vault_token_x",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_x_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_x_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "vault_token_y",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_y_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_y_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "pool",
+          "writable": true
+        },
+        {
+          "name": "pool_authority"
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "nft_account"
+        },
+        {
+          "name": "tick_array_bitmap_extension",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "reserve_x",
+          "writable": true
+        },
+        {
+          "name": "reserve_y",
+          "writable": true
+        },
+        {
+          "name": "token_x_mint"
+        },
+        {
+          "name": "token_y_mint"
+        },
+        {
+          "name": "token_x_program"
+        },
+        {
+          "name": "token_y_program"
+        },
+        {
+          "name": "memo_program"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "dlmm_pro_program",
+          "address": "dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "min_amount_x",
+          "type": "u64"
+        },
+        {
+          "name": "min_amount_y",
+          "type": "u64"
+        },
+        {
+          "name": "remaining_accounts_info",
+          "type": {
+            "defined": {
+              "name": "DlmmProRemainingAccounts"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "meteora_dlmm_pro_claim_reward",
+      "docs": [
+        "Claims one reward slot of a liquidity-mining pool position into the vault."
+      ],
+      "discriminator": [
+        128,
+        131,
+        253,
+        244,
+        148,
+        81,
+        179,
+        178
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "strategy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  114,
+                  97,
+                  116,
+                  101,
+                  103,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pool_authority"
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "nft_account"
+        },
+        {
+          "name": "reward_vault",
+          "writable": true
+        },
+        {
+          "name": "reward_mint"
+        },
+        {
+          "name": "vault_reward_token",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "reward_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "memo_program"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "dlmm_pro_program",
+          "address": "dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "reward_index",
+          "type": "u8"
+        },
+        {
+          "name": "min_amount",
+          "type": "u64"
+        },
+        {
+          "name": "remaining_accounts_info",
+          "type": {
+            "defined": {
+              "name": "DlmmProRemainingAccounts"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "meteora_dlmm_pro_close",
+      "docs": [
+        "Closes an empty DLMM Pro position or limit order and its strategy record."
+      ],
+      "discriminator": [
+        171,
+        191,
+        247,
+        71,
+        195,
+        130,
+        145,
+        57
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "strategy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  114,
+                  97,
+                  116,
+                  101,
+                  103,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "target"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pool_authority"
+        },
+        {
+          "name": "target",
+          "writable": true
+        },
+        {
+          "name": "nft_mint",
+          "writable": true
+        },
+        {
+          "name": "nft_account",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "dlmm_pro_program",
+          "address": "dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "meteora_dlmm_pro_expand_position",
+      "docs": [
+        "Appends empty ranges to a vault position."
+      ],
+      "discriminator": [
+        215,
+        108,
+        67,
+        73,
+        160,
+        61,
+        98,
+        190
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "strategy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  114,
+                  97,
+                  116,
+                  101,
+                  103,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pool_authority"
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "nft_account"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "dlmm_pro_program",
+          "address": "dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "tick_ranges",
+          "type": {
+            "vec": {
+              "defined": {
+                "name": "TickRange"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "meteora_dlmm_pro_open_limit_order",
+      "discriminator": [
+        36,
+        174,
+        251,
+        188,
+        213,
+        172,
+        133,
+        25
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "strategy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  114,
+                  97,
+                  116,
+                  101,
+                  103,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "limit_order"
+              }
+            ]
+          }
+        },
+        {
+          "name": "strategy_x",
+          "docs": [
+            "Jupiter strategy tracking token X, `None` only when token X is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "strategy_y",
+          "docs": [
+            "Jupiter strategy tracking token Y, `None` only when token Y is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "vault_token",
+          "docs": [
+            "Token the order sells, token X for an ask and token Y for a bid."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "pool",
+          "writable": true
+        },
+        {
+          "name": "pool_authority"
+        },
+        {
+          "name": "nft_mint",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "nft_account",
+          "writable": true
+        },
+        {
+          "name": "tick_array_bitmap_extension",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "reserve",
+          "writable": true
+        },
+        {
+          "name": "token_mint"
+        },
+        {
+          "name": "limit_order",
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "token2022_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "dlmm_pro_program",
+          "address": "dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "parameters",
+          "type": {
+            "defined": {
+              "name": "OpenLimitOrderParameters"
+            }
+          }
+        },
+        {
+          "name": "remaining_accounts_info",
+          "type": {
+            "defined": {
+              "name": "DlmmProRemainingAccounts"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "meteora_dlmm_pro_open_position",
+      "discriminator": [
+        158,
+        184,
+        57,
+        5,
+        95,
+        68,
+        74,
+        57
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "strategy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  114,
+                  97,
+                  116,
+                  101,
+                  103,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "strategy_x",
+          "docs": [
+            "Jupiter strategy tracking token X, `None` only when token X is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "strategy_y",
+          "docs": [
+            "Jupiter strategy tracking token Y, `None` only when token Y is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "pool",
+          "docs": [
+            "DLMM Pro pool, read for the pair mints"
+          ]
+        },
+        {
+          "name": "pool_authority"
+        },
+        {
+          "name": "nft_mint",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "nft_account",
+          "writable": true
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "dlmm_pro_program",
+          "address": "dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "tick_ranges",
+          "type": {
+            "vec": {
+              "defined": {
+                "name": "TickRange"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "meteora_dlmm_pro_refresh_fees",
+      "discriminator": [
+        31,
+        63,
+        248,
+        199,
+        16,
+        242,
+        46,
+        157
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "strategy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  114,
+                  97,
+                  116,
+                  101,
+                  103,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "strategy_x",
+          "docs": [
+            "Jupiter strategy tracking token X, `None` only when token X is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "strategy_y",
+          "docs": [
+            "Jupiter strategy tracking token Y, `None` only when token Y is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "vault_token_x",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_x_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_x_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "vault_token_y",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_y_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_y_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "pool",
+          "writable": true
+        },
+        {
+          "name": "pool_authority"
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "nft_account"
+        },
+        {
+          "name": "tick_array_bitmap_extension",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "reserve_x",
+          "writable": true
+        },
+        {
+          "name": "reserve_y",
+          "writable": true
+        },
+        {
+          "name": "token_x_mint"
+        },
+        {
+          "name": "token_y_mint"
+        },
+        {
+          "name": "token_x_program"
+        },
+        {
+          "name": "token_y_program"
+        },
+        {
+          "name": "memo_program"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "dlmm_pro_program",
+          "address": "dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "bitmap",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "meteora_dlmm_pro_remove_liquidity",
+      "discriminator": [
+        51,
+        49,
+        29,
+        125,
+        197,
+        236,
+        119,
+        83
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "strategy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  114,
+                  97,
+                  116,
+                  101,
+                  103,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "strategy_x",
+          "docs": [
+            "Jupiter strategy tracking token X, `None` only when token X is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "strategy_y",
+          "docs": [
+            "Jupiter strategy tracking token Y, `None` only when token Y is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "vault_token_x",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_x_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_x_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "vault_token_y",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_y_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_y_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "pool",
+          "writable": true
+        },
+        {
+          "name": "pool_authority"
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "nft_account"
+        },
+        {
+          "name": "tick_array_bitmap_extension",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "reserve_x",
+          "writable": true
+        },
+        {
+          "name": "reserve_y",
+          "writable": true
+        },
+        {
+          "name": "token_x_mint"
+        },
+        {
+          "name": "token_y_mint"
+        },
+        {
+          "name": "token_x_program"
+        },
+        {
+          "name": "token_y_program"
+        },
+        {
+          "name": "memo_program"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "dlmm_pro_program",
+          "address": "dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "parameters",
+          "type": {
+            "defined": {
+              "name": "RemoveLiquidityByBpsParameters"
+            }
+          }
+        },
+        {
+          "name": "remaining_accounts_info",
+          "type": {
+            "defined": {
+              "name": "DlmmProRemainingAccounts"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "meteora_dlmm_pro_remove_position",
+      "docs": [
+        "Drops empty ranges from a vault position, returning their rent to the authority."
+      ],
+      "discriminator": [
+        149,
+        203,
+        111,
+        197,
+        229,
+        247,
+        234,
+        21
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "strategy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  114,
+                  97,
+                  116,
+                  101,
+                  103,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "pool_authority"
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "nft_account"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "dlmm_pro_program",
+          "address": "dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "parameters",
+          "type": {
+            "defined": {
+              "name": "RemovePositionParameters"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "meteora_dlmm_pro_set_delegate",
+      "docs": [
+        "Sets (`wallet` passed) or revokes (no `wallet`, `permission` 0) the DLMM Pro native delegate",
+        "of a vault position or limit order."
+      ],
+      "discriminator": [
+        204,
+        186,
+        99,
+        109,
+        10,
+        222,
+        125,
+        220
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "strategy",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  114,
+                  97,
+                  116,
+                  101,
+                  103,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "target"
+              }
+            ]
+          }
+        },
+        {
+          "name": "target",
+          "writable": true
+        },
+        {
+          "name": "nft_account",
+          "docs": [
+            "program checks it holds the target's NFT"
+          ],
+          "writable": true
+        },
+        {
+          "name": "wallet",
+          "optional": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        },
+        {
+          "name": "pool_authority"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "dlmm_pro_program",
+          "address": "dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Only a revoke accepts a delegate; a grant is the vault authority's call."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "permission",
+          "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "meteora_dlmm_pro_swap_partial_fill",
+      "docs": [
+        "Swaps vault funds on a DLMM Pro pool up to a tick, held to the pool price and slippage cap."
+      ],
+      "discriminator": [
+        26,
+        250,
+        191,
+        150,
+        214,
+        89,
+        91,
+        223
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "strategy_x",
+          "docs": [
+            "Jupiter strategy tracking token X, `None` only when token X is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "strategy_y",
+          "docs": [
+            "Jupiter strategy tracking token Y, `None` only when token Y is the deposit mint."
+          ],
+          "optional": true
+        },
+        {
+          "name": "vault_token_x",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_x_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_x_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "vault_token_y",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "token_y_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_y_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "pool",
+          "writable": true
+        },
+        {
+          "name": "pool_authority"
+        },
+        {
+          "name": "tick_array_bitmap_extension",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "reserve_x",
+          "writable": true
+        },
+        {
+          "name": "reserve_y",
+          "writable": true
+        },
+        {
+          "name": "token_x_mint"
+        },
+        {
+          "name": "token_y_mint"
+        },
+        {
+          "name": "oracle",
+          "writable": true
+        },
+        {
+          "name": "token_x_program"
+        },
+        {
+          "name": "token_y_program"
+        },
+        {
+          "name": "memo_program"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "dlmm_pro_program",
+          "address": "dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "swap_for_y",
+          "type": "bool"
+        },
+        {
+          "name": "parameters",
+          "type": {
+            "defined": {
+              "name": "SwapPartialFillParameters"
+            }
+          }
+        },
+        {
+          "name": "remaining_accounts_info",
+          "type": {
+            "defined": {
+              "name": "DlmmProRemainingAccounts"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "meteora_dlmm_remove_liquidity",
       "discriminator": [
         185,
@@ -4851,6 +9474,87 @@
       "args": []
     },
     {
+      "name": "phoenix_fund_subaccount",
+      "discriminator": [
+        110,
+        234,
+        79,
+        207,
+        35,
+        60,
+        37,
+        180
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "parent_strategy",
+          "docs": [
+            "The vault's cross-margin Phoenix strategy, validated in [handler]"
+          ],
+          "writable": true
+        },
+        {
+          "name": "parent_trader_account",
+          "writable": true
+        },
+        {
+          "name": "child_strategy",
+          "docs": [
+            "The child's isolated Phoenix strategy, validated in [handler]"
+          ],
+          "writable": true
+        },
+        {
+          "name": "child_trader_account",
+          "writable": true
+        },
+        {
+          "name": "perp_asset_map"
+        },
+        {
+          "name": "global_config",
+          "writable": true,
+          "address": "2zskx2iyCvb6Stg7RBZkt1f6MrF4dpYtMG3yMvKwqtUZ"
+        },
+        {
+          "name": "log_authority",
+          "address": "GdxfTLSsdSY37G6fZoYtdGDSfgFnbT2EmRpuePZxWShS"
+        },
+        {
+          "name": "phoenix_program",
+          "address": "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+        },
+        {
+          "name": "hawkeye_program",
+          "address": "RiSeVw3ZjNfsaXPRb4mgaqYaEEt41pNNJoDvVh7pgQj"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "phoenix_initialize_strategy",
       "discriminator": [
         64,
@@ -5247,6 +9951,181 @@
           }
         }
       ]
+    },
+    {
+      "name": "phoenix_register_subaccount",
+      "discriminator": [
+        20,
+        161,
+        211,
+        93,
+        239,
+        252,
+        29,
+        111
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "parent_strategy",
+          "docs": [
+            "The vault's cross-margin Phoenix strategy, validated in [handler]"
+          ]
+        },
+        {
+          "name": "parent_trader_account"
+        },
+        {
+          "name": "strategy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  116,
+                  114,
+                  97,
+                  116,
+                  101,
+                  103,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vault"
+              },
+              {
+                "kind": "account",
+                "path": "child_trader_account"
+              }
+            ]
+          }
+        },
+        {
+          "name": "child_trader_account",
+          "writable": true
+        },
+        {
+          "name": "global_config",
+          "writable": true,
+          "address": "2zskx2iyCvb6Stg7RBZkt1f6MrF4dpYtMG3yMvKwqtUZ"
+        },
+        {
+          "name": "log_authority",
+          "address": "GdxfTLSsdSY37G6fZoYtdGDSfgFnbT2EmRpuePZxWShS"
+        },
+        {
+          "name": "phoenix_program",
+          "address": "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "child_index",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "phoenix_sweep_subaccount",
+      "discriminator": [
+        242,
+        137,
+        55,
+        135,
+        217,
+        168,
+        33,
+        74
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "parent_strategy",
+          "docs": [
+            "The vault's cross-margin Phoenix strategy, validated in [handler]"
+          ],
+          "writable": true
+        },
+        {
+          "name": "parent_trader_account",
+          "writable": true
+        },
+        {
+          "name": "child_strategy",
+          "docs": [
+            "The child's isolated Phoenix strategy, validated in [handler]"
+          ],
+          "writable": true
+        },
+        {
+          "name": "child_trader_account",
+          "writable": true
+        },
+        {
+          "name": "perp_asset_map"
+        },
+        {
+          "name": "global_config",
+          "writable": true,
+          "address": "2zskx2iyCvb6Stg7RBZkt1f6MrF4dpYtMG3yMvKwqtUZ"
+        },
+        {
+          "name": "log_authority",
+          "address": "GdxfTLSsdSY37G6fZoYtdGDSfgFnbT2EmRpuePZxWShS"
+        },
+        {
+          "name": "phoenix_program",
+          "address": "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+        },
+        {
+          "name": "hawkeye_program",
+          "address": "RiSeVw3ZjNfsaXPRb4mgaqYaEEt41pNNJoDvVh7pgQj"
+        },
+        {
+          "name": "delegate",
+          "docs": [
+            "Required when `authority` is a delegate rather than the vault authority."
+          ],
+          "optional": true
+        }
+      ],
+      "args": []
     },
     {
       "name": "phoenix_withdraw_funds",
@@ -6103,6 +10982,33 @@
           "type": "u16"
         }
       ]
+    },
+    {
+      "name": "vault_freeze",
+      "docs": [
+        "Freezes the vault, only the config admin can lift it."
+      ],
+      "discriminator": [
+        80,
+        82,
+        135,
+        152,
+        85,
+        135,
+        109,
+        141
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "vault",
+          "writable": true
+        }
+      ],
+      "args": []
     },
     {
       "name": "vault_go_live",
@@ -7154,6 +12060,19 @@
   ],
   "accounts": [
     {
+      "name": "AuthorityTransfer",
+      "discriminator": [
+        43,
+        243,
+        199,
+        71,
+        139,
+        255,
+        231,
+        113
+      ]
+    },
+    {
       "name": "Config",
       "discriminator": [
         155,
@@ -7216,6 +12135,19 @@
         142,
         113,
         56
+      ]
+    },
+    {
+      "name": "Pool",
+      "discriminator": [
+        241,
+        154,
+        109,
+        4,
+        17,
+        177,
+        109,
+        188
       ]
     },
     {
@@ -7296,6 +12228,58 @@
         59,
         68,
         112
+      ]
+    },
+    {
+      "name": "AuthorityTransferApproved",
+      "discriminator": [
+        145,
+        68,
+        248,
+        178,
+        102,
+        26,
+        66,
+        141
+      ]
+    },
+    {
+      "name": "AuthorityTransferRejected",
+      "discriminator": [
+        192,
+        53,
+        146,
+        46,
+        121,
+        165,
+        194,
+        49
+      ]
+    },
+    {
+      "name": "AuthorityTransferRequested",
+      "discriminator": [
+        27,
+        239,
+        193,
+        191,
+        19,
+        210,
+        16,
+        219
+      ]
+    },
+    {
+      "name": "AuthorityTransferred",
+      "discriminator": [
+        245,
+        109,
+        179,
+        54,
+        135,
+        92,
+        22,
+        64
       ]
     },
     {
@@ -7546,6 +12530,110 @@
       ]
     },
     {
+      "name": "KaminoBorrowed",
+      "discriminator": [
+        174,
+        239,
+        193,
+        221,
+        76,
+        59,
+        90,
+        212
+      ]
+    },
+    {
+      "name": "KaminoDeposited",
+      "discriminator": [
+        73,
+        107,
+        93,
+        96,
+        98,
+        51,
+        190,
+        69
+      ]
+    },
+    {
+      "name": "KaminoQueueSwept",
+      "discriminator": [
+        154,
+        128,
+        230,
+        236,
+        47,
+        175,
+        31,
+        184
+      ]
+    },
+    {
+      "name": "KaminoRepaid",
+      "discriminator": [
+        79,
+        216,
+        236,
+        136,
+        5,
+        181,
+        221,
+        236
+      ]
+    },
+    {
+      "name": "KaminoRewardClaimed",
+      "discriminator": [
+        248,
+        164,
+        111,
+        210,
+        150,
+        54,
+        73,
+        50
+      ]
+    },
+    {
+      "name": "KaminoWithdrawCancelled",
+      "discriminator": [
+        239,
+        84,
+        164,
+        73,
+        64,
+        241,
+        56,
+        147
+      ]
+    },
+    {
+      "name": "KaminoWithdrawQueued",
+      "discriminator": [
+        219,
+        252,
+        240,
+        239,
+        129,
+        255,
+        148,
+        102
+      ]
+    },
+    {
+      "name": "KaminoWithdrawn",
+      "discriminator": [
+        246,
+        82,
+        239,
+        174,
+        143,
+        166,
+        132,
+        95
+      ]
+    },
+    {
       "name": "ManagerAdded",
       "discriminator": [
         247,
@@ -7663,6 +12751,45 @@
       ]
     },
     {
+      "name": "MeteoraDlmmProDelegateSet",
+      "discriminator": [
+        85,
+        209,
+        99,
+        82,
+        248,
+        116,
+        118,
+        79
+      ]
+    },
+    {
+      "name": "MeteoraDlmmProRewardClaimed",
+      "discriminator": [
+        61,
+        194,
+        187,
+        122,
+        204,
+        44,
+        201,
+        204
+      ]
+    },
+    {
+      "name": "MeteoraDlmmProSwapped",
+      "discriminator": [
+        86,
+        34,
+        102,
+        50,
+        31,
+        210,
+        216,
+        115
+      ]
+    },
+    {
       "name": "NavUpdated",
       "discriminator": [
         182,
@@ -7685,6 +12812,19 @@
         85,
         106,
         175,
+        33
+      ]
+    },
+    {
+      "name": "PhoenixCollateralTransferred",
+      "discriminator": [
+        228,
+        71,
+        90,
+        33,
+        191,
+        128,
+        135,
         33
       ]
     },
@@ -8551,6 +13691,86 @@
       "code": 6109,
       "name": "GuardianCannotLoosen",
       "msg": "Guardian can only tighten a vault's status and flags"
+    },
+    {
+      "code": 6110,
+      "name": "InvalidPoolMint",
+      "msg": "Token mint does not match the DLMM Pro pool"
+    },
+    {
+      "code": 6111,
+      "name": "PositionNotEmpty",
+      "msg": "Position still holds liquidity, remove it first"
+    },
+    {
+      "code": 6112,
+      "name": "InvalidDlmmProDelegate",
+      "msg": "DLMM Pro delegate needs a wallet and allowed permissions, or neither to revoke"
+    },
+    {
+      "code": 6113,
+      "name": "InvalidKaminoObligation",
+      "msg": "Kamino obligation does not match the vault, market or strategy"
+    },
+    {
+      "code": 6114,
+      "name": "InvalidKaminoUserMetadata",
+      "msg": "Kamino user metadata does not match the vault"
+    },
+    {
+      "code": 6115,
+      "name": "KaminoObligationNotEmpty",
+      "msg": "Kamino obligation still holds collateral or debt"
+    },
+    {
+      "code": 6116,
+      "name": "InvalidAuthorityTransfer",
+      "msg": "Authority transfer account does not match the vault"
+    },
+    {
+      "code": 6117,
+      "name": "InvalidNewAuthority",
+      "msg": "New vault authority must be set and differ from the current one"
+    },
+    {
+      "code": 6118,
+      "name": "AuthorityTransferMismatch",
+      "msg": "Authority transfer names a different wallet than the one being approved"
+    },
+    {
+      "code": 6119,
+      "name": "AuthorityTransferNotApproved",
+      "msg": "Authority transfer has not been approved by the admin"
+    },
+    {
+      "code": 6120,
+      "name": "ChildVaultsMismatch",
+      "msg": "Every child escrow of the vault must be passed exactly once"
+    },
+    {
+      "code": 6121,
+      "name": "InvalidPhoenixChildIndex",
+      "msg": "Phoenix child index must be 1 to 100"
+    },
+    {
+      "code": 6122,
+      "name": "PhoenixSweepIncomplete",
+      "msg": "Phoenix child still holds collateral after the sweep"
+    },
+    {
+      "code": 6123,
+      "name": "PhoenixConditionalOrderArmed",
+      "msg": "Phoenix conditional order is still armed, cancel it first"
+    },
+    {
+      "code": 6124,
+      "name": "InvalidKaminoWithdrawTicket",
+      "msg": "Account is not a Kamino withdraw ticket"
+    },
+    {
+      "code": 6125,
+      "name": "KaminoQueueEmpty",
+      "msg": "Kamino queue authority holds nothing to sweep"
     }
   ],
   "types": [
@@ -8576,6 +13796,102 @@
           },
           {
             "name": "TransferHookReferral"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AddLiquidityByWeightParameters",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "max_amount_x",
+            "type": "u64"
+          },
+          {
+            "name": "max_amount_y",
+            "type": "u64"
+          },
+          {
+            "name": "expected_layout_version",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "bitmap",
+            "type": "u64"
+          },
+          {
+            "name": "multiplier",
+            "type": "u128"
+          },
+          {
+            "name": "liquidities",
+            "type": "bytes"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AddLiquidityImbalanceParameters",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "max_amount_x",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "max_amount_y",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "slippage",
+            "type": {
+              "defined": {
+                "name": "AddLiquidityImbalanceSlippage"
+              }
+            }
+          },
+          {
+            "name": "expected_layout_version",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "index",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AddLiquidityImbalanceSlippage",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "sqrt_price_slippage",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "SqrtPriceSlippage"
+                }
+              }
+            }
+          },
+          {
+            "name": "min_liquidity",
+            "type": {
+              "option": "u128"
+            }
           }
         ]
       }
@@ -8608,6 +13924,167 @@
           {
             "name": "pending_admin",
             "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuthorityTransfer",
+      "docs": [
+        "Pending move of a vault, and its escrows, to `new_authority`. Filed by the vault authority,",
+        "approved by the config admin, completed when `new_authority` signs `authority_transfer_accept`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_authority",
+            "docs": [
+              "Wallet the vault moves to, the only signer that can accept."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "payer",
+            "docs": [
+              "Paid the rent, gets it back when the request is accepted or rejected."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "requested_at",
+            "type": "i64"
+          },
+          {
+            "name": "approved_at",
+            "docs": [
+              "Zero while not approved."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "approved",
+            "docs": [
+              "Nonzero once the admin approved this exact `new_authority`."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "reserved",
+            "docs": [
+              "Reserved for future fields."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuthorityTransferApproved",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_authority",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuthorityTransferRejected",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_authority",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuthorityTransferRequested",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_authority",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuthorityTransferred",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "previous_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BaseFeeConfig",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "base_fee_mode",
+            "type": "u8"
+          },
+          {
+            "name": "data",
+            "type": {
+              "array": [
+                "u8",
+                31
+              ]
+            }
           }
         ]
       }
@@ -8647,6 +14124,28 @@
           },
           {
             "name": "shares",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CancelLimitOrderParameters",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "tick_ids",
+            "type": {
+              "vec": "i32"
+            }
+          },
+          {
+            "name": "min_amount_x",
+            "type": "u64"
+          },
+          {
+            "name": "min_amount_y",
             "type": "u64"
           }
         ]
@@ -9361,6 +14860,120 @@
       }
     },
     {
+      "name": "DlmmProHook",
+      "docs": [
+        "Transfer hook accounts of a token, in DLMM Pro's order."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "TransferHookX"
+          },
+          {
+            "name": "TransferHookY"
+          },
+          {
+            "name": "TransferHookReferral"
+          },
+          {
+            "name": "TransferHookReward"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DlmmProHookSlice",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "accounts_type",
+            "type": {
+              "defined": {
+                "name": "DlmmProHook"
+              }
+            }
+          },
+          {
+            "name": "length",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DlmmProRemainingAccounts",
+      "docs": [
+        "DLMM Pro's `RemainingAccountsInfo` under its own name: the DLMM IDL already has a type of that",
+        "name, and a second one would rename the existing type in this program's IDL."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slices",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "DlmmProHookSlice"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "DynamicFeeConfig",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "max_volatility_accumulator",
+            "type": "u32"
+          },
+          {
+            "name": "variable_fee_control",
+            "type": "u32"
+          },
+          {
+            "name": "filter_period",
+            "type": "u16"
+          },
+          {
+            "name": "decay_period",
+            "type": "u16"
+          },
+          {
+            "name": "reduction_factor",
+            "type": "u16"
+          },
+          {
+            "name": "min_delta_tick_for_significant_swap",
+            "type": "u16"
+          },
+          {
+            "name": "initialized",
+            "type": "u8"
+          },
+          {
+            "name": "_padding_0",
+            "type": {
+              "array": [
+                "u8",
+                15
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "EscrowClosed",
       "type": {
         "kind": "struct",
@@ -9508,6 +15121,34 @@
       }
     },
     {
+      "name": "FeeConfig",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "base_fee",
+            "type": {
+              "defined": {
+                "name": "BaseFeeConfig"
+              }
+            }
+          },
+          {
+            "name": "dynamic_fee",
+            "type": {
+              "defined": {
+                "name": "DynamicFeeConfig"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "FeeInfo",
       "serialization": "bytemuck",
       "repr": {
@@ -9531,6 +15172,32 @@
           {
             "name": "fee_y_pending",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FeeLimit",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "max_transfer_fee_input_mint_bps",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "max_transfer_fee_output_mint_bps",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "max_trading_fee_numerator",
+            "type": {
+              "option": "u64"
+            }
           }
         ]
       }
@@ -9571,6 +15238,343 @@
           {
             "name": "destination_received",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "KaminoBorrowed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "strategy",
+            "type": "pubkey"
+          },
+          {
+            "name": "obligation",
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "Liquidity the vault received, net of the reserve's origination fee."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "strategy_id",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "KaminoDeposited",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "strategy",
+            "type": "pubkey"
+          },
+          {
+            "name": "obligation",
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "strategy_id",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "KaminoQueueSwept",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "Paid-out liquidity moved from the queue authority into the vault."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "lamports",
+            "docs": [
+              "Rent refunded to the queue authority by closed tickets, returned to the vault authority."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "sweeper",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "KaminoRepaid",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "strategy",
+            "type": "pubkey"
+          },
+          {
+            "name": "obligation",
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "Liquidity the vault paid."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "strategy_id",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "KaminoRewardClaimed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "strategy",
+            "type": "pubkey"
+          },
+          {
+            "name": "obligation",
+            "type": "pubkey"
+          },
+          {
+            "name": "farm_state",
+            "type": "pubkey"
+          },
+          {
+            "name": "reward_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "strategy_id",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "KaminoWithdrawCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "strategy",
+            "type": "pubkey"
+          },
+          {
+            "name": "obligation",
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve",
+            "type": "pubkey"
+          },
+          {
+            "name": "ticket",
+            "type": "pubkey"
+          },
+          {
+            "name": "sequence_number",
+            "type": "u64"
+          },
+          {
+            "name": "collateral_amount",
+            "docs": [
+              "Reserve collateral tokens taken out of the queue and deposited back into the obligation."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "strategy_id",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "KaminoWithdrawQueued",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "strategy",
+            "type": "pubkey"
+          },
+          {
+            "name": "obligation",
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "ticket",
+            "docs": [
+              "klend's ticket, owned by the vault's Kamino queue authority."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "sequence_number",
+            "type": "u64"
+          },
+          {
+            "name": "collateral_amount",
+            "docs": [
+              "Reserve collateral tokens queued, what actually left the obligation."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "obligation_closed",
+            "docs": [
+              "klend closes an obligation that is left without collateral and debt."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "strategy_id",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "KaminoWithdrawn",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "strategy",
+            "type": "pubkey"
+          },
+          {
+            "name": "obligation",
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "collateral_amount",
+            "docs": [
+              "Reserve collateral tokens redeemed, as requested (`u64::MAX` withdraws everything)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "Liquidity the vault received."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "obligation_closed",
+            "docs": [
+              "klend closes an obligation that is left without collateral and debt."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "strategy_id",
+            "type": "u32"
           }
         ]
       }
@@ -10154,6 +16158,116 @@
       }
     },
     {
+      "name": "MeteoraDlmmProDelegateSet",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "strategy",
+            "type": "pubkey"
+          },
+          {
+            "name": "target",
+            "docs": [
+              "The position or limit order."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "wallet",
+            "docs": [
+              "`None` when the delegate was revoked."
+            ],
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "permission",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MeteoraDlmmProRewardClaimed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "strategy",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "strategy_id",
+            "type": "u32"
+          },
+          {
+            "name": "reward_index",
+            "type": "u8"
+          },
+          {
+            "name": "reward_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "Reward received by the vault."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MeteoraDlmmProSwapped",
+      "docs": [
+        "A swap the vault made directly on a DLMM Pro pool."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "source_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "destination_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "source_spent",
+            "type": "u64"
+          },
+          {
+            "name": "destination_received",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "MeteoraDlmmRemoveLiquidityParams",
       "type": {
         "kind": "struct",
@@ -10212,6 +16326,42 @@
           {
             "name": "overridden",
             "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OpenLimitOrderParameters",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "is_ask_side",
+            "type": "bool"
+          },
+          {
+            "name": "max_amount",
+            "type": "u64"
+          },
+          {
+            "name": "relative_tick",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "RelativeTick"
+                }
+              }
+            }
+          },
+          {
+            "name": "ticks",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "TickLimitOrderAmount"
+                }
+              }
+            }
           }
         ]
       }
@@ -10307,6 +16457,30 @@
           {
             "name": "strategy_id",
             "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PhoenixCollateralTransferred",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "from_strategy",
+            "type": "pubkey"
+          },
+          {
+            "name": "to_strategy",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
           }
         ]
       }
@@ -10960,6 +17134,198 @@
       }
     },
     {
+      "name": "Pool",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "token_x_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_y_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve_x",
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve_y",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_config",
+            "type": {
+              "defined": {
+                "name": "FeeConfig"
+              }
+            }
+          },
+          {
+            "name": "variable_fee",
+            "type": {
+              "defined": {
+                "name": "VariableFee"
+              }
+            }
+          },
+          {
+            "name": "pool_partner",
+            "type": {
+              "defined": {
+                "name": "PoolPartner"
+              }
+            }
+          },
+          {
+            "name": "liquidity",
+            "type": "u128"
+          },
+          {
+            "name": "init_sqrt_price",
+            "type": "u128"
+          },
+          {
+            "name": "sqrt_price",
+            "type": "u128"
+          },
+          {
+            "name": "fee_growth_global_x",
+            "type": "u128"
+          },
+          {
+            "name": "fee_growth_global_y",
+            "type": "u128"
+          },
+          {
+            "name": "tick_array_bitmap",
+            "type": {
+              "array": [
+                "u64",
+                16
+              ]
+            }
+          },
+          {
+            "name": "activation_point",
+            "type": "u64"
+          },
+          {
+            "name": "protocol_fee_x",
+            "type": "u64"
+          },
+          {
+            "name": "protocol_fee_y",
+            "type": "u64"
+          },
+          {
+            "name": "tick_current_id",
+            "type": "i32"
+          },
+          {
+            "name": "tick_spacing",
+            "type": "u16"
+          },
+          {
+            "name": "pool_status",
+            "type": "u16"
+          },
+          {
+            "name": "partner_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "pool_type",
+            "type": "u8"
+          },
+          {
+            "name": "token_x_flag",
+            "type": "u8"
+          },
+          {
+            "name": "token_y_flag",
+            "type": "u8"
+          },
+          {
+            "name": "activation_type",
+            "type": "u8"
+          },
+          {
+            "name": "collect_fee_mode",
+            "type": "u8"
+          },
+          {
+            "name": "extensions",
+            "type": "u8"
+          },
+          {
+            "name": "is_bitmap_extension_initialized",
+            "type": "u8"
+          },
+          {
+            "name": "_padding_0",
+            "type": {
+              "array": [
+                "u8",
+                7
+              ]
+            }
+          },
+          {
+            "name": "_padding_1",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "_padding_2",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolPartner",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "partner",
+            "type": "pubkey"
+          },
+          {
+            "name": "pending_fee_x",
+            "type": "u64"
+          },
+          {
+            "name": "pending_fee_y",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "PositionV2",
       "serialization": "bytemuck",
       "repr": {
@@ -11145,6 +17511,22 @@
       }
     },
     {
+      "name": "RelativeTick",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "spacing_aligned_min_tick_id",
+            "type": "i32"
+          },
+          {
+            "name": "spacing_aligned_max_tick_id",
+            "type": "i32"
+          }
+        ]
+      }
+    },
+    {
       "name": "RemainingAccountsInfo",
       "type": {
         "kind": "struct",
@@ -11178,6 +17560,56 @@
           {
             "name": "length",
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RemoveLiquidityByBpsParameters",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "min_amount_x",
+            "type": "u64"
+          },
+          {
+            "name": "min_amount_y",
+            "type": "u64"
+          },
+          {
+            "name": "expected_layout_version",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "bps",
+            "type": "u16"
+          },
+          {
+            "name": "bitmap",
+            "type": {
+              "option": "u64"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "RemovePositionParameters",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "expected_layout_version",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "bitmap",
+            "type": "u64"
           }
         ]
       }
@@ -11297,6 +17729,22 @@
           {
             "name": "share_supply",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SqrtPriceSlippage",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "min_sqrt_price",
+            "type": "u128"
+          },
+          {
+            "name": "max_sqrt_price",
+            "type": "u128"
           }
         ]
       }
@@ -11581,6 +18029,68 @@
       }
     },
     {
+      "name": "SwapPartialFillParameters",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "input_amount",
+            "type": "u64"
+          },
+          {
+            "name": "minimum_output_amount",
+            "type": "u64"
+          },
+          {
+            "name": "tick_id_limit",
+            "type": {
+              "option": "i32"
+            }
+          },
+          {
+            "name": "fee_limit",
+            "type": {
+              "defined": {
+                "name": "FeeLimit"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "TickLimitOrderAmount",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "id",
+            "type": "i32"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TickRange",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "tick_lower_id",
+            "type": "i32"
+          },
+          {
+            "name": "tick_upper_id",
+            "type": "i32"
+          }
+        ]
+      }
+    },
+    {
       "name": "UserRewardInfo",
       "serialization": "bytemuck",
       "repr": {
@@ -11606,6 +18116,42 @@
                 2
               ]
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VariableFee",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "sqrt_price_reference",
+            "type": "u128"
+          },
+          {
+            "name": "last_significant_swap_timestamp",
+            "type": "u64"
+          },
+          {
+            "name": "last_reference_timestamp",
+            "type": "u64"
+          },
+          {
+            "name": "volatility_accumulator",
+            "type": "u32"
+          },
+          {
+            "name": "volatility_reference",
+            "type": "u32"
+          },
+          {
+            "name": "_padding_0",
+            "type": "u64"
           }
         ]
       }
@@ -12576,6 +19122,42 @@
                 "type": "pubkey"
               }
             ]
+          },
+          {
+            "name": "MeteoraDlmmPro",
+            "fields": [
+              {
+                "name": "position",
+                "type": "pubkey"
+              }
+            ]
+          },
+          {
+            "name": "MeteoraDlmmProLimitOrder",
+            "fields": [
+              {
+                "name": "limit_order",
+                "type": "pubkey"
+              }
+            ]
+          },
+          {
+            "name": "KaminoLend",
+            "fields": [
+              {
+                "name": "obligation",
+                "type": "pubkey"
+              }
+            ]
+          },
+          {
+            "name": "PhoenixIsolated",
+            "fields": [
+              {
+                "name": "trader_account",
+                "type": "pubkey"
+              }
+            ]
           }
         ]
       }
@@ -12604,7 +19186,7 @@
         "Every group above, a delegate's permissions must be a non-empty subset of it."
       ],
       "type": "u64",
-      "value": "7"
+      "value": "23"
     },
     {
       "name": "DELEGATE_JUPITER",
@@ -12613,6 +19195,14 @@
       ],
       "type": "u64",
       "value": "1"
+    },
+    {
+      "name": "DELEGATE_KAMINO",
+      "docs": [
+        "Sits above [DELEGATE_RESCUE], which took the bit after Phoenix."
+      ],
+      "type": "u64",
+      "value": "16"
     },
     {
       "name": "DELEGATE_METEORA_DLMM",

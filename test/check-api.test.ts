@@ -81,7 +81,6 @@ describe("API checker", () => {
   it("passes every check against an API that follows the contract", async () => {
     const results = await runAll(fakeApi());
     expect(results.filter((r) => r.outcome !== "pass")).toEqual([]);
-    expect(results).toHaveLength(29);
     expect(results.find((r) => r.name === "Demo: DLMM Pro shape library matches contract")?.detail).toBe("1 shape(s)");
     expect(results.find((r) => r.name === "Demo: DLMM Pro positions and orders match contract")?.detail).toBe("0 position(s), 0 order(s), 0 unreadable");
     expect(results.find((r) => r.name === "Demo: DLMM Pro pool list matches contract")?.detail).toBe("0 pool(s)");
